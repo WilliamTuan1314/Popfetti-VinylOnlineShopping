@@ -1,0 +1,892 @@
+@model Popfetti.Models.ViewModels.MyOrdersVM
+@{
+    ViewData["Title"] = "My Orders - Popfetti Record Shop";
+}
+
+<section class="collection-hero" style="min-height:220px; padding:3rem 2rem 4rem;">
+    <img class="collection-hero__bg" src="https://mondoshop.com/cdn/shop/collections/NewSite_Headers_0000_Music_1920x640_crop_center.progressive.jpg?v=1700095470" alt="My Orders" />
+    <div class="collection-hero__overlay"></div>
+    <div class="collection-hero__content">
+        <span class="collection-hero__eyebrow">COLLECTOR FULFILLMENT &amp; ORDERS</span>
+        <h1 class="collection-hero__title">My Orders</h1>
+        <p class="collection-hero__subtitle">Track shipments, verify delivery, and review your physical vinyl collection pressings</p>
+    </div>
+    <div class="rip-divider rip-divider--bottom">
+        <svg viewBox="0 0 1408 44" aria-hidden="true" focusable="false"><use href="#shape-rip" xlink:href="#shape-rip"></use></svg>
+    </div>
+</section>
+
+<div class="mondo-container py-5">
+    <div id="orderAlertBox" class="alert d-none rounded-0 border-2 border-dark mb-4 fw-bold"></div>
+
+    <!-- Status Tabs -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 pb-3 border-bottom border-dark">
+        <div class="btn-group rounded-0 flex-wrap" role="group">
+            <a asp-action="MyOrders" asp-route-status="All" class="btn @(Model.StatusFilter == "All" ? "btn-dark" : "btn-outline-dark") rounded-0 fw-bold px-3">
+                All Orders (@Model.TotalOrders)
+            </a>
+            <a asp-action="MyOrders" asp-route-status="PendingPayment" class="btn @(Model.StatusFilter == "PendingPayment" ? "btn-dark" : "btn-outline-dark") rounded-0 fw-bold px-3">
+                Pending Payment
+            </a>
+            <a asp-action="MyOrders" asp-route-status="PendingShipment" class="btn @(Model.StatusFilter == "PendingShipment" ? "btn-dark" : "btn-outline-dark") rounded-0 fw-bold px-3">
+                Processing
+            </a>
+            <a asp-action="MyOrders" asp-route-status="Shipped" class="btn @(Model.StatusFilter == "Shipped" ? "btn-dark" : "btn-outline-dark") rounded-0 fw-bold px-3">
+                Shipped
+            </a>
+            <a asp-action="MyOrders" asp-route-status="Completed" class="btn @(Model.StatusFilter == "Completed" ? "btn-dark" : "btn-outline-dark") rounded-0 fw-bold px-3">
+                Completed
+            </a>
+            <a asp-action="MyOrders" asp-route-status="Reviewed" class="btn @(Model.StatusFilter == "Reviewed" ? "btn-dark" : "btn-outline-dark") rounded-0 fw-bold px-3">
+                <i class="bi bi-star-fill text-warning me-1"></i>My Reviews (@Model.TotalReviews)
+            </a>
+        </div>
+        <a asp-controller="Home" asp-action="Collection" class="btn btn-outline-dark rounded-0 fw-bold text-uppercase small">
+            &larr; Continue Shopping
+        </a>
+    </div>
+
+    @if (Model.StatusFilter == "Reviewed")
+    {
+        <!-- Reviewed Vinyl Pressings List -->
+        @if (Model.ReviewedItems.Any())
+        {
+            <div class="d-flex flex-column gap-4">
+                @foreach (var revItem in Model.ReviewedItems)
+                {
+                    <div class="card rounded-0 border-2 border-dark bg-white" style="box-shadow: 0 8px 24px rgba(0,0,0,0.04);">
+                        <!-- Header -->
+                        <div class="card-header bg-light border-bottom border-2 border-dark p-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                            <div class="d-flex flex-wrap align-items-center gap-3">
+                                <span class="fw-black text-dark font-monospace fs-6">Order #@revItem.OrderNo</span>
+                                <span class="text-muted small">&bull; Reviewed on @revItem.ReviewDate.ToString("MMM dd, yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture)</span>
+                                @if (revItem.IsAdditionalReview)
+                                {
+                                    <span class="badge bg-warning text-dark border border-dark rounded-0 px-2 py-1 text-uppercase fw-bold" style="font-size:0.75rem;">
+                                        <i class="bi bi-pencil-square me-1"></i>Additional Review
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success rounded-0 px-2 py-1 text-uppercase fw-bold" style="font-size:0.75rem;">
+                                        <i class="bi bi-check2-circle me-1"></i>Verified Review
+                                    </span>
+                                }
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="text-warning fs-6">
+                                    @for (int s = 1; s <= 5; s++)
+                                    {
+                                        if (s <= revItem.Rating)
+                                        {
+                                            <i class="bi bi-star-fill"></i>
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-star"></i>
+                                        }
+                                    }
+                                </div>
+                                <span class="fw-bold small text-dark">(@revItem.Rating / 5 Stars)</span>
+                            </div>
+                        </div>
+
+                        <!-- Body -->
+                        <div class="card-body p-4">
+                            <div class="row g-4 align-items-center">
+                                <!-- Vinyl Info -->
+                                <div class="col-12 col-md-5 col-lg-4">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <img src="@revItem.ImageUrl" alt="@revItem.Title" class="border border-2 border-dark object-fit-cover" style="width:72px; height:72px;" />
+                                        <div>
+                                            <h6 class="fw-bold mb-1 text-dark">@revItem.Title</h6>
+                                            <div class="small fw-black" style="color:var(--mondo-red);">&pound;@revItem.Price.ToString("0.00")</div>
+                                            <div class="small text-muted font-monospace">Vinyl ID: #@revItem.VinylId</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Review Content & Photos -->
+                                <div class="col-12 col-md-7 col-lg-5 border-start-md ps-md-4">
+                                    <div class="p-3 bg-light border border-dark mb-2">
+                                        <div class="small text-muted text-uppercase fw-bold mb-1"><i class="bi bi-chat-quote text-danger me-1"></i>Acoustic Impressions</div>
+                                        <p class="text-dark mb-0 text-break" style="font-style: italic; line-height: 1.5;">
+                                            &ldquo;@revItem.CleanCommentText&rdquo;
+                                        </p>
+                                    </div>
+
+                                    @if (revItem.ReviewPhotos != null && revItem.ReviewPhotos.Any())
+                                    {
+                                        <div class="d-flex flex-wrap gap-2 pt-1">
+                                            @foreach (var photo in revItem.ReviewPhotos)
+                                            {
+                                                <a href="@photo" target="_blank" class="border border-2 border-dark d-inline-block" style="width:52px; height:52px; overflow:hidden;" title="Click to view full photo">
+                                                    <img src="@photo" alt="Unboxing Photo" class="w-100 h-100 object-fit-cover" />
+                                                </a>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+
+                                <!-- Actions -->
+                                <div class="col-12 col-lg-3 text-end d-flex flex-column gap-2 justify-content-center">
+                                    <button type="button" class="btn btn-outline-dark rounded-0 fw-bold px-3 py-2"
+                                            onclick="openReviewModal(@revItem.OrderId, @revItem.VinylId, '@revItem.Title.Replace("'", "\\'")', '@(revItem.ImageUrl ?? "/images/popfetti-logo.png")', true)">
+                                        <i class="bi bi-pencil-square text-warning me-1"></i>Append Review
+                                    </button>
+                                    <a asp-controller="Home" asp-action="Details" asp-route-id="@revItem.VinylId" class="btn btn-dark rounded-0 fw-bold px-3 py-2">
+                                        <i class="bi bi-disc me-1"></i>View Pressing
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <!-- Reviews Pagination -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 pt-3 border-top border-dark">
+                <div class="small text-muted fw-bold">
+                    <span>Showing @(((Model.PageIndex - 1) * Model.PageSize) + 1) to @(Math.Min(Model.PageIndex * Model.PageSize, Model.TotalReviews)) of @Model.TotalReviews reviews</span>
+                </div>
+                <nav aria-label="Buyer Reviews Pagination">
+                    <ul class="pagination pagination-sm m-0">
+                        <li class="page-item @(Model.PageIndex <= 1 ? "disabled" : "")">
+                            <a class="page-link rounded-0 border-dark text-dark"
+                               asp-action="MyOrders"
+                               asp-route-page="@(Model.PageIndex - 1)"
+                               asp-route-pageSize="@Model.PageSize"
+                               asp-route-status="Reviewed">&laquo; Prev</a>
+                        </li>
+                        @for (int p = 1; p <= Math.Max(1, Model.TotalPages); p++)
+                        {
+                            <li class="page-item @(p == Model.PageIndex ? "active" : "")">
+                                <a class="page-link rounded-0 border-dark text-dark @(p == Model.PageIndex ? "bg-dark text-white fw-bold" : "")"
+                                   asp-action="MyOrders"
+                                   asp-route-page="@p"
+                                   asp-route-pageSize="@Model.PageSize"
+                                   asp-route-status="Reviewed">@p</a>
+                            </li>
+                        }
+                        <li class="page-item @(Model.PageIndex >= Model.TotalPages ? "disabled" : "")">
+                            <a class="page-link rounded-0 border-dark text-dark"
+                               asp-action="MyOrders"
+                               asp-route-page="@(Model.PageIndex + 1)"
+                               asp-route-pageSize="@Model.PageSize"
+                               asp-route-status="Reviewed">Next &raquo;</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5 bg-light border border-2 border-dark">
+                <i class="bi bi-chat-square-quote fs-1 text-muted d-block mb-3"></i>
+                <h4 class="fw-black text-uppercase">No Vinyl Reviews Yet</h4>
+                <p class="text-muted mb-4 mx-auto" style="max-width: 480px;">
+                    You haven't submitted reviews for any records yet. Once you confirm delivery of your orders, your acoustic assessments will appear here.
+                </p>
+                <a asp-action="MyOrders" asp-route-status="Completed" class="btn btn-danger rounded-0 fw-bold px-4 py-2 text-uppercase text-white">
+                    Review Completed Orders
+                </a>
+            </div>
+        }
+    }
+    else
+    {
+        <!-- Orders Cards List -->
+        @if (Model.Orders.Any())
+    {
+        <div class="d-flex flex-column gap-4">
+            @foreach (var order in Model.Orders)
+            {
+                <div class="card rounded-0 border-2 border-dark bg-white" style="box-shadow: 0 8px 24px rgba(0,0,0,0.04);">
+                    <!-- Header -->
+                    <div class="card-header bg-light border-bottom border-2 border-dark p-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                        <div class="d-flex flex-wrap align-items-center gap-3">
+                            <span class="fw-black text-dark font-monospace fs-6">Order #@order.OrderNo</span>
+                            <span class="text-muted small">&bull; Placed on @order.CreatedAt.ToString("MMM dd, yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture)</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-3">
+                            <div>
+                                <span class="small text-muted text-uppercase fw-bold me-1">Total:</span>
+                                <span class="fs-6 fw-black" style="color:var(--mondo-red);">&pound;@order.TotalAmount.ToString("0.00")</span>
+                            </div>
+                            @if (order.Status == "Completed")
+                            {
+                                <span class="badge bg-success rounded-0 px-3 py-2 text-uppercase fw-bold">Completed</span>
+                            }
+                            else if (order.Status == "Shipped")
+                            {
+                                <span class="badge bg-primary rounded-0 px-3 py-2 text-uppercase fw-bold">Shipped</span>
+                            }
+                            else if (order.Status == "PendingShipment" || order.Status == "Paid")
+                            {
+                                <span class="badge bg-warning text-dark rounded-0 px-3 py-2 text-uppercase fw-bold">Processing Packaging</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary rounded-0 px-3 py-2 text-uppercase fw-bold">@order.Status</span>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Body -->
+                    <div class="card-body p-4">
+                        <div class="row g-4 align-items-center">
+                            <!-- Items List -->
+                            <div class="col-12 col-lg-7">
+                                <div class="d-flex flex-column gap-3">
+                                    @foreach (var item in order.Items)
+                                    {
+                                        <div class="d-flex align-items-center gap-3 pb-3 border-bottom">
+                                            <img src="@item.ImageUrl" alt="@item.Title" class="border border-2 border-dark object-fit-cover" style="width:64px; height:64px;" />
+                                            <div class="flex-grow-1">
+                                                <h6 class="fw-bold mb-1 text-dark">@item.Title</h6>
+                                                <div class="small text-muted">Qty: @item.Quantity &bull; Unit: &pound;@item.Price.ToString("0.00")</div>
+                                            </div>
+                                            <div class="text-end">
+                                                <div class="fw-black" style="color:var(--mondo-red); font-size:1.05rem;">&pound;@item.Subtotal.ToString("0.00")</div>
+                                                @if (order.CanReview)
+                                                {
+                                                    @if (item.HasReviewed)
+                                                    {
+                                                        <div class="d-flex align-items-center justify-content-end gap-1 mt-1">
+                                                            <span class="badge bg-light text-success border border-success rounded-0 small">
+                                                                <i class="bi bi-check2"></i> Reviewed
+                                                            </span>
+                                                            <button type="button" class="btn btn-sm btn-outline-dark rounded-0 fw-bold py-0 px-2" style="font-size: 0.75rem;"
+                                                                    onclick="openReviewModal(@order.Id, @item.VinylId, '@item.Title.Replace("'", "\\'")', '@(item.ImageUrl ?? "/images/popfetti-logo.png")', true)">
+                                                                <i class="bi bi-pencil-square text-warning me-1"></i>Append
+                                                            </button>
+                                                        </div>
+                                                    }
+                                                    else
+                                                    {
+                                                        <button type="button" class="btn btn-sm btn-outline-dark rounded-0 fw-bold mt-1"
+                                                                onclick="openReviewModal(@order.Id, @item.VinylId, '@item.Title.Replace("'", "\\'")', '@(item.ImageUrl ?? "/images/popfetti-logo.png")', false)">
+                                                            <i class="bi bi-star me-1 text-warning"></i>Write Review
+                                                        </button>
+                                                    }
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+
+                            <!-- Shipping & Actions -->
+                            <div class="col-12 col-lg-5 border-start-lg ps-lg-4">
+                                <div class="p-3 bg-light border border-dark mb-3">
+                                    <div class="small text-muted text-uppercase fw-bold mb-1"><i class="bi bi-geo-alt text-danger me-1"></i>Delivery Address</div>
+                                    <div class="fw-bold text-dark">@order.ReceiverName (@order.ReceiverPhone)</div>
+                                    <div class="small text-muted text-break">@order.ReceiverAddress</div>
+                                    @if (!string.IsNullOrWhiteSpace(order.TrackingNumber))
+                                    {
+                                        <div class="mt-2 pt-2 border-top small font-monospace">
+                                            <strong>Carrier:</strong> @order.Carrier &bull; <strong>Tracking:</strong> @order.TrackingNumber
+                                        </div>
+                                    }
+                                </div>
+
+                                <!-- Action Buttons -->
+                                <div class="d-flex flex-wrap gap-2 justify-content-end">
+                                    @if (order.CanTrack)
+                                    {
+                                        <button type="button" class="btn btn-outline-dark rounded-0 fw-bold" onclick="openTrackingModal(@order.Id)">
+                                            <i class="bi bi-truck me-1"></i>Track Parcel
+                                        </button>
+                                    }
+                                    @if (order.CanConfirmReceipt)
+                                    {
+                                        <button type="button" class="btn btn-danger rounded-0 fw-bold text-white px-3" onclick="confirmReceipt(@order.Id, '@order.OrderNo')">
+                                            <i class="bi bi-check-circle me-1"></i>Confirm Receipt
+                                        </button>
+                                    }
+                                    @if (order.CanReview || order.Status == "Completed")
+                                    {
+                                        var targetItem = order.Items.FirstOrDefault(i => !i.HasReviewed) ?? order.Items.FirstOrDefault();
+                                        if (targetItem != null)
+                                        {
+                                            var isAppend = targetItem.HasReviewed;
+                                            <button type="button" class="btn btn-outline-dark rounded-0 fw-bold px-3"
+                                                    onclick="openReviewModal(@order.Id, @targetItem.VinylId, '@targetItem.Title.Replace("'", "\\'")', '@(targetItem.ImageUrl ?? "/images/popfetti-logo.png")', @(isAppend ? "true" : "false"))">
+                                                <i class="bi bi-star-fill text-warning me-1"></i>@(isAppend ? "Append Review" : "Review")
+                                            </button>
+                                        }
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Pagination (Always visible) -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 pt-3 border-top border-dark">
+            <div class="small text-muted fw-bold">
+                @if (Model.TotalOrders > 0)
+                {
+                    <span>Showing @(((Model.PageIndex - 1) * Model.PageSize) + 1) to @(Math.Min(Model.PageIndex * Model.PageSize, Model.TotalOrders)) of @Model.TotalOrders orders</span>
+                }
+                else
+                {
+                    <span>Showing 0 to 0 of 0 orders</span>
+                }
+            </div>
+            <nav aria-label="Buyer Orders Pagination">
+                <ul class="pagination pagination-sm m-0">
+                    <li class="page-item @(Model.PageIndex <= 1 ? "disabled" : "")">
+                        <a class="page-link rounded-0 border-dark text-dark"
+                           asp-action="MyOrders"
+                           asp-route-page="@(Model.PageIndex - 1)"
+                           asp-route-pageSize="@Model.PageSize"
+                           asp-route-status="@Model.StatusFilter">&laquo; Prev</a>
+                    </li>
+                    @for (int p = 1; p <= Math.Max(1, Model.TotalPages); p++)
+                    {
+                        <li class="page-item @(p == Model.PageIndex ? "active" : "")">
+                            <a class="page-link rounded-0 border-dark text-dark @(p == Model.PageIndex ? "bg-dark text-white fw-bold" : "")"
+                               asp-action="MyOrders"
+                               asp-route-page="@p"
+                               asp-route-pageSize="@Model.PageSize"
+                               asp-route-status="@Model.StatusFilter">@p</a>
+                        </li>
+                    }
+                    <li class="page-item @(Model.PageIndex >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link rounded-0 border-dark text-dark"
+                           asp-action="MyOrders"
+                           asp-route-page="@(Model.PageIndex + 1)"
+                           asp-route-pageSize="@Model.PageSize"
+                           asp-route-status="@Model.StatusFilter">Next &raquo;</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+    else
+    {
+        <div class="text-center py-5 bg-light border border-2 border-dark">
+            <i class="bi bi-vinyl fs-1 text-muted d-block mb-3"></i>
+            <h4 class="fw-black text-uppercase">No orders found</h4>
+            <p class="text-muted mb-4">You have no orders matching this filter.</p>
+            <a asp-controller="Home" asp-action="Collection" class="btn btn-mondo-primary px-4 py-2">
+                Explore Record Catalog
+            </a>
+        </div>
+    }
+    }
+</div>
+
+<!-- =========================================================================
+     MODAL: TRACK PARCEL MODAL
+     ========================================================================= -->
+<div class="modal fade" id="trackParcelModal" tabindex="-1" aria-labelledby="trackParcelModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content rounded-0 border-2 border-dark" style="box-shadow: 0 16px 48px rgba(0,0,0,0.25);">
+            <div class="modal-header bg-dark text-white rounded-0 px-4 py-3">
+                <h5 class="modal-title fw-black text-uppercase d-flex align-items-center gap-2" id="trackParcelModalLabel">
+                    <i class="bi bi-truck text-danger fs-4"></i> Live Acoustic Parcel Tracking
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <!-- Top Summary Bar -->
+                <div class="p-3 bg-light border border-2 border-dark mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                    <div>
+                        <div class="small text-muted text-uppercase fw-bold">Carrier &amp; Tracking</div>
+                        <div class="fs-6 fw-bold text-dark mt-1">
+                            <span id="modalCarrierName" class="badge bg-dark rounded-0 px-2 py-1 text-uppercase me-2">Carrier</span>
+                            <span id="modalTrackingNumber" class="font-monospace fw-bold">N/A</span>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-outline-dark rounded-0 btn-sm fw-bold" id="copyTrackingBtn" onclick="copyTrackingToClipboard()">
+                            <i class="bi bi-clipboard me-1"></i><span id="copyBtnText">Copy</span>
+                        </button>
+                        <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-danger rounded-0 btn-sm fw-bold text-white" id="officialTrackingBtn">
+                            Official Tracking <i class="bi bi-box-arrow-up-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Destination & Origin -->
+                <div class="d-flex flex-wrap justify-content-between text-muted small mb-4 pb-2 border-bottom">
+                    <div><strong>Dispatch Hub:</strong> <span id="modalOrigin">London, UK</span></div>
+                    <div><strong>Destination:</strong> <span id="modalDestination">UK</span></div>
+                </div>
+
+                <!-- Dynamic Stepper Timeline -->
+                <div class="logistics-stepper" id="modalStepperContainer">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+            <div class="modal-footer bg-light rounded-0 px-4 py-2">
+                <button type="button" class="btn btn-dark rounded-0 px-4 fw-bold" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================================
+     MODAL: REVIEW SUBMISSION (Rating, Comments, Photos)
+     ========================================================================= -->
+<div class="modal fade" id="reviewModal" tabindex="-1" aria-labelledby="reviewModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-0 border-2 border-dark" style="box-shadow: 0 16px 48px rgba(0,0,0,0.25);">
+            <div class="modal-header bg-dark text-white rounded-0 px-4 py-3">
+                <h5 class="modal-title fw-black text-uppercase d-flex align-items-center gap-2" id="reviewModalLabel">
+                    <i class="bi bi-star-fill text-warning fs-5"></i> Collector Vinyl Review
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="reviewForm" enctype="multipart/form-data" onsubmit="submitReviewForm(event)">
+                <div class="modal-body p-4">
+                    <input type="hidden" id="reviewOrderId" name="OrderId" />
+                    <input type="hidden" id="reviewVinylId" name="VinylId" />
+                    <input type="hidden" id="reviewRatingInput" name="Rating" value="5" />
+
+                    <!-- Item Preview -->
+                    <div class="d-flex align-items-center gap-3 p-3 bg-light border border-2 border-dark mb-4">
+                        <img id="reviewItemCover" src="" class="border border-1 border-dark object-fit-cover" style="width:50px; height:50px;" />
+                        <div>
+                            <div class="fw-bold text-dark text-truncate" style="max-width:320px;" id="reviewItemTitle">Vinyl Title</div>
+                            <div class="small text-muted">Acoustic Master &amp; Pressing Quality Assessment</div>
+                        </div>
+                    </div>
+
+                    <!-- Star Rating Interaction -->
+                    <div class="mb-4 text-center p-3 bg-light border border-2 border-dark">
+                        <label class="form-label fw-black small text-uppercase d-block mb-1" style="letter-spacing: 0.08em;">
+                            Overall Rating (1 - 5 Stars) <span class="text-danger">*</span>
+                        </label>
+                        <div class="star-rating d-inline-flex gap-2 fs-2 text-warning my-2" style="cursor: pointer;" id="starContainer">
+                            <span class="star-item px-1" data-value="1" title="1 Star"><i class="bi bi-star-fill"></i></span>
+                            <span class="star-item px-1" data-value="2" title="2 Stars"><i class="bi bi-star-fill"></i></span>
+                            <span class="star-item px-1" data-value="3" title="3 Stars"><i class="bi bi-star-fill"></i></span>
+                            <span class="star-item px-1" data-value="4" title="4 Stars"><i class="bi bi-star-fill"></i></span>
+                            <span class="star-item px-1" data-value="5" title="5 Stars"><i class="bi bi-star-fill"></i></span>
+                        </div>
+                        <div class="d-flex flex-wrap justify-content-center gap-1 my-2" id="starButtonRow">
+                            <button type="button" class="btn btn-sm btn-outline-dark rounded-0 fw-bold star-btn" data-val="1">1 ★ Poor</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark rounded-0 fw-bold star-btn" data-val="2">2 ★ Fair</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark rounded-0 fw-bold star-btn" data-val="3">3 ★ Good</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark rounded-0 fw-bold star-btn" data-val="4">4 ★ Great</button>
+                            <button type="button" class="btn btn-sm btn-dark rounded-0 fw-bold star-btn" data-val="5">5 ★ Masterwork</button>
+                        </div>
+                        <div class="small fw-black text-danger mt-1" id="ratingScoreText">5 / 5 Stars - Masterwork &amp; Audiophile Grade</div>
+                    </div>
+
+                    <!-- Comment Text -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase" id="reviewCommentLabel">Listening Impressions &amp; Vinyl Craft <span class="text-danger">*</span></label>
+                        <textarea id="reviewCommentText" name="CommentText" rows="4" required class="form-control rounded-0 border-2 border-dark" placeholder="Describe the sonic dynamics, surface noise levels, artwork packaging, and gatefold sleeve quality..."></textarea>
+                    </div>
+
+                    <!-- Photos: Upload or Link -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase">Unboxing Photos (1 ~ 3 Photos, Optional)</label>
+                        <div class="mb-2">
+                            <input type="file" id="reviewPhotoFiles" name="PhotoFiles" multiple accept="image/png, image/jpeg, image/webp" class="d-none" onchange="handleReviewFileChange(this)" />
+                            <div class="input-group border border-2 border-dark">
+                                <button type="button" class="btn btn-dark rounded-0 px-3 fw-bold text-uppercase d-flex align-items-center gap-1" onclick="document.getElementById('reviewPhotoFiles').click()">
+                                    <i class="bi bi-folder2-open"></i> Choose Files
+                                </button>
+                                <span class="form-control rounded-0 bg-white border-0 text-muted small d-flex align-items-center text-truncate" id="reviewPhotoFileLabel">
+                                    No files chosen
+                                </span>
+                                <button type="button" class="btn btn-outline-secondary rounded-0 d-none" id="reviewPhotoClearBtn" onclick="clearReviewFiles()" title="Clear chosen files">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <input type="text" id="reviewImageUrls" name="ImageUrls" class="form-control rounded-0 border-2 border-dark" placeholder="Or enter external photo URL (e.g. https://...)" />
+                        <div class="form-text small">Upload unboxing vinyl pictures (JPG, PNG, WEBP &le; 4MB) to share with the collector community.</div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light rounded-0 px-4 py-3 d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary rounded-0 fw-bold px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger rounded-0 fw-bold px-4 text-uppercase" id="reviewSubmitBtn">
+                        Publish Review
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@Html.AntiForgeryToken()
+
+<style>
+    /* Logistics Stepper Styles */
+    .logistics-stepper {
+        position: relative;
+        padding-left: 2rem;
+    }
+    .logistics-stepper::before {
+        content: '';
+        position: absolute;
+        top: 10px;
+        bottom: 20px;
+        left: 11px;
+        width: 2px;
+        background: #e5e7eb;
+        z-index: 1;
+    }
+    .stepper-node {
+        position: relative;
+        margin-bottom: 1.75rem;
+        z-index: 2;
+    }
+    .stepper-node:last-child {
+        margin-bottom: 0;
+    }
+    .stepper-dot {
+        position: absolute;
+        left: -2rem;
+        top: 2px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: #ffffff;
+        border: 3px solid #d1d5db;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+    }
+    .stepper-node.is-reached .stepper-dot {
+        border-color: #d63021;
+        background: #d63021;
+    }
+    .stepper-node.is-current .stepper-dot {
+        border-color: #d63021;
+        background: #d63021;
+        box-shadow: 0 0 0 5px rgba(214, 48, 33, 0.25);
+        animation: pulse-glow 2s infinite;
+    }
+    .stepper-node.is-future .stepper-dot {
+        border-style: dashed;
+        background: #f9fafb;
+        border-color: #9ca3af;
+    }
+    @@keyframes pulse-glow {
+        0% { box-shadow: 0 0 0 0 rgba(214, 48, 33, 0.5); }
+        70% { box-shadow: 0 0 0 10px rgba(214, 48, 33, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(214, 48, 33, 0); }
+    }
+    .stepper-node.is-reached::before {
+        content: '';
+        position: absolute;
+        left: calc(-2rem + 11px);
+        top: 24px;
+        bottom: -1.75rem;
+        width: 2px;
+        background: #d63021;
+        z-index: 1;
+    }
+    .stepper-node:last-child::before {
+        display: none;
+    }
+</style>
+
+@section Scripts {
+<script>
+    const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+    const token = tokenInput ? tokenInput.value : "";
+    const alertBox = document.getElementById("orderAlertBox");
+    const trackModal = new bootstrap.Modal(document.getElementById('trackParcelModal'));
+    const reviewModal = new bootstrap.Modal(document.getElementById('reviewModal'));
+    let reloadOnReviewClose = false;
+
+    function showAlert(msg, isSuccess) {
+        alertBox.className = `alert rounded-0 border-2 border-dark mb-4 fw-bold ${isSuccess ? "alert-success" : "alert-danger"}`;
+        alertBox.innerText = msg;
+        alertBox.classList.remove("d-none");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        if (window.autoDismissBannerAlert) {
+            window.autoDismissBannerAlert(alertBox, 1800);
+        }
+    }
+
+    // 1. Confirm Receipt & Auto-Popup Review Modal
+    function confirmReceipt(orderId, orderNo) {
+        window.showConfirmDialog({
+            title: "Confirm Order Receipt",
+            message: `Have you received order <strong>${orderNo}</strong> in good condition? Confirming receipt will complete the transaction.`,
+            confirmText: "Confirm Receipt",
+            confirmClass: "btn-danger",
+            iconClass: "bi bi-check-circle-fill text-success"
+        }).then(confirmed => {
+            if (!confirmed) return;
+
+            const formData = new FormData();
+            formData.append("orderId", orderId);
+
+            fetch("/Account/ConfirmReceipt", {
+                method: "POST",
+                body: formData,
+                headers: {
+                    "RequestVerificationToken": token,
+                    "X-Requested-With": "XMLHttpRequest"
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    // Show "Receipt confirmed successfully" popup for 1.5s
+                    window.showAlertModal(
+                        data.message || "Receipt confirmed successfully! Order has been completed.",
+                        "Receipt Confirmed",
+                        "bi bi-check-circle-fill text-success",
+                        1500
+                    ).then(() => {
+                        // After receipt confirmed alert disappears, pop up review modal!
+                        reloadOnReviewClose = true;
+                        if (data.firstVinylId) {
+                            openReviewModal(
+                                orderId,
+                                data.firstVinylId,
+                                data.firstVinylTitle || "Collector Vinyl Pressing",
+                                data.firstVinylCover || "/images/popfetti-logo.png",
+                                false
+                            );
+                        } else {
+                            location.reload();
+                        }
+                    });
+                } else {
+                    window.showAlertModal(data.message || "Could not confirm receipt.", "Error", "bi bi-exclamation-triangle-fill text-danger", 1800);
+                }
+            })
+            .catch(() => window.showAlertModal("A network error occurred while confirming order receipt.", "Network Error", "bi bi-wifi-off text-danger", 1800));
+        });
+    }
+
+    // 2. Track Parcel Modal
+    function openTrackingModal(orderId) {
+        const container = document.getElementById('modalStepperContainer');
+        container.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-danger" role="status"></div><div class="mt-2 text-muted small">Loading tracking timeline...</div></div>';
+        trackModal.show();
+
+        fetch(`/Account/GetOrderTracking?orderId=${orderId}`)
+            .then(r => r.json())
+            .then(data => {
+                if (!data.success) {
+                    container.innerHTML = `<div class="alert alert-warning rounded-0">${data.message || 'Tracking not available.'}</div>`;
+                    return;
+                }
+                const t = data.tracking;
+                document.getElementById('modalCarrierName').innerText = t.carrier || 'Carrier';
+                document.getElementById('modalTrackingNumber').innerText = t.trackingNumber || 'Pending';
+                document.getElementById('modalOrigin').innerText = t.originLocation || 'London, UK';
+                document.getElementById('modalDestination').innerText = `${t.destinationCity || ''} ${t.destinationPostalCode || ''} (${t.recipientName || ''})`.trim();
+                document.getElementById('officialTrackingBtn').href = t.officialTrackingUrl || `https://t.17track.net/en#nums=${t.trackingNumber}`;
+
+                let html = '';
+                t.nodes.forEach(node => {
+                    const statusClass = node.isCurrentActive ? 'is-current is-reached' : (node.isReached ? 'is-reached' : 'is-future');
+                    const icon = node.isReached ? '<i class="bi bi-check text-white" style="font-size:14px;"></i>' : '';
+                    html += `
+                        <div class="stepper-node ${statusClass}">
+                            <div class="stepper-dot">${icon}</div>
+                            <div class="d-flex justify-content-between align-items-baseline mb-1">
+                                <h6 class="fw-bold mb-0 text-dark ${node.isCurrentActive ? 'text-danger' : ''}">${node.title}</h6>
+                                <span class="small text-muted font-monospace">${node.formattedTime || ''}</span>
+                            </div>
+                            <p class="text-muted small mb-0">${node.description}</p>
+                        </div>
+                    `;
+                });
+                container.innerHTML = html;
+            })
+            .catch(() => {
+                container.innerHTML = '<div class="alert alert-danger rounded-0">Failed to load tracking data.</div>';
+            });
+    }
+
+    function copyTrackingToClipboard() {
+        const num = document.getElementById('modalTrackingNumber').innerText;
+        if (!num || num === 'N/A' || num === 'Pending') return;
+        navigator.clipboard.writeText(num).then(() => {
+            const btnText = document.getElementById('copyBtnText');
+            btnText.innerText = 'Copied!';
+            setTimeout(() => btnText.innerText = 'Copy', 2000);
+        });
+    }
+
+    // 3. Review Submission & Append Review
+    function handleReviewFileChange(input) {
+        const label = document.getElementById('reviewPhotoFileLabel');
+        const clearBtn = document.getElementById('reviewPhotoClearBtn');
+        if (!input.files || input.files.length === 0) {
+            if (label) label.innerText = 'No files chosen';
+            if (clearBtn) clearBtn.classList.add('d-none');
+            return;
+        }
+        if (input.files.length === 1) {
+            if (label) label.innerText = input.files[0].name;
+        } else {
+            if (label) label.innerText = `${input.files.length} files chosen`;
+        }
+        if (clearBtn) clearBtn.classList.remove('d-none');
+    }
+
+    function clearReviewFiles() {
+        const input = document.getElementById('reviewPhotoFiles');
+        if (input) input.value = '';
+        const label = document.getElementById('reviewPhotoFileLabel');
+        if (label) label.innerText = 'No files chosen';
+        const clearBtn = document.getElementById('reviewPhotoClearBtn');
+        if (clearBtn) clearBtn.classList.add('d-none');
+    }
+
+    function openReviewModal(orderId, vinylId, title, cover, isAppend) {
+        document.getElementById('reviewForm').reset();
+        clearReviewFiles();
+        document.getElementById('reviewOrderId').value = orderId;
+        document.getElementById('reviewVinylId').value = vinylId;
+        document.getElementById('reviewItemTitle').innerText = title;
+        document.getElementById('reviewItemCover').src = cover || "/images/popfetti-logo.png";
+        document.getElementById('reviewCommentText').value = '';
+        document.getElementById('reviewImageUrls').value = '';
+
+        const modalTitleEl = document.getElementById('reviewModalLabel');
+        const submitBtn = document.getElementById('reviewSubmitBtn');
+        const commentLabel = document.getElementById('reviewCommentLabel');
+        const commentInput = document.getElementById('reviewCommentText');
+
+        if (isAppend) {
+            modalTitleEl.innerHTML = '<i class="bi bi-pencil-square text-warning fs-5"></i> Collector Vinyl Review (Append Review)';
+            submitBtn.innerText = "Publish Additional Review";
+            if (commentLabel) commentLabel.innerHTML = 'Additional Impressions &amp; Vinyl Update <span class="text-danger">*</span>';
+            if (commentInput) commentInput.placeholder = "Share your updated acoustic impressions, pressing condition over time, or further comments...";
+        } else {
+            modalTitleEl.innerHTML = '<i class="bi bi-star-fill text-warning fs-5"></i> Collector Vinyl Review';
+            submitBtn.innerText = "Publish Review";
+            if (commentLabel) commentLabel.innerHTML = 'Listening Impressions &amp; Vinyl Craft <span class="text-danger">*</span>';
+            if (commentInput) commentInput.placeholder = "Describe the sonic dynamics, surface noise levels, artwork packaging, and gatefold sleeve quality...";
+        }
+
+        setStarRating(5);
+        reviewModal.show();
+    }
+
+    // Auto-reload on review modal dismiss if buyer just completed receipt confirmation
+    document.getElementById('reviewModal').addEventListener('hidden.bs.modal', function () {
+        if (reloadOnReviewClose) {
+            reloadOnReviewClose = false;
+            location.reload();
+        }
+    });
+
+    function setStarRating(val) {
+        val = Math.max(1, Math.min(5, parseInt(val) || 5));
+        document.getElementById('reviewRatingInput').value = val;
+        
+        // Update Star Icons
+        const stars = document.querySelectorAll('#starContainer .star-item');
+        stars.forEach((s, idx) => {
+            const icon = s.querySelector('i') || s;
+            if (idx < val) {
+                icon.className = 'bi bi-star-fill text-warning';
+            } else {
+                icon.className = 'bi bi-star text-secondary opacity-50';
+            }
+        });
+
+        // Update Rating Button Pills
+        const btns = document.querySelectorAll('#starButtonRow .star-btn');
+        btns.forEach(b => {
+            const bVal = parseInt(b.getAttribute('data-val'));
+            if (bVal === val) {
+                b.className = 'btn btn-sm btn-dark rounded-0 fw-bold star-btn';
+            } else {
+                b.className = 'btn btn-sm btn-outline-dark rounded-0 fw-bold star-btn';
+            }
+        });
+
+        const scoreDesc = {
+            1: "1 / 5 Stars - Poor Pressing Quality",
+            2: "2 / 5 Stars - Mediocre Acoustic Balance",
+            3: "3 / 5 Stars - Good Collector Pressing",
+            4: "4 / 5 Stars - Highly Recommended",
+            5: "5 / 5 Stars - Masterwork & Audiophile Grade"
+        };
+        document.getElementById('ratingScoreText').innerText = scoreDesc[val] || `${val} / 5 Stars`;
+    }
+
+    // Star Click & Hover Interaction
+    document.querySelectorAll('#starContainer .star-item').forEach(s => {
+        s.addEventListener('click', function () {
+            const val = parseInt(this.getAttribute('data-value'));
+            setStarRating(val);
+        });
+        s.addEventListener('mouseenter', function () {
+            const hoverVal = parseInt(this.getAttribute('data-value'));
+            const stars = document.querySelectorAll('#starContainer .star-item');
+            stars.forEach((item, idx) => {
+                const icon = item.querySelector('i') || item;
+                if (idx < hoverVal) {
+                    icon.className = 'bi bi-star-fill text-warning';
+                } else {
+                    icon.className = 'bi bi-star text-secondary opacity-50';
+                }
+            });
+        });
+    });
+
+    document.getElementById('starContainer')?.addEventListener('mouseleave', function () {
+        const currentVal = parseInt(document.getElementById('reviewRatingInput').value) || 5;
+        setStarRating(currentVal);
+    });
+
+    // Rating Buttons Click
+    document.querySelectorAll('#starButtonRow .star-btn').forEach(b => {
+        b.addEventListener('click', function () {
+            const val = parseInt(this.getAttribute('data-val'));
+            setStarRating(val);
+        });
+    });
+
+    function submitReviewForm(e) {
+        e.preventDefault();
+        const form = document.getElementById('reviewForm');
+        const formData = new FormData(form);
+
+        const btn = document.getElementById('reviewSubmitBtn');
+        btn.disabled = true;
+        const originalText = btn.innerText;
+        btn.innerText = "Publishing...";
+
+        fetch('/Account/SubmitReview', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'RequestVerificationToken': token,
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(res => res.json())
+        .then(data => {
+            btn.disabled = false;
+            btn.innerText = originalText;
+            if (data.success) {
+                reloadOnReviewClose = false;
+                reviewModal.hide();
+                window.showAlertModal(data.message, "Review Published", "bi bi-check-circle-fill text-success", 1500)
+                    .then(() => location.reload());
+            } else {
+                window.showAlertModal(data.message || "Failed to submit review.", "Review Submission Failed", "bi bi-exclamation-triangle-fill text-danger", 1800);
+            }
+        })
+        .catch(() => {
+            btn.disabled = false;
+            btn.innerText = originalText;
+            window.showAlertModal("A network error occurred while submitting review.", "Network Error", "bi bi-wifi-off text-danger", 1800);
+        });
+    }
+</script>
+}

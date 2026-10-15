@@ -1,0 +1,60 @@
+﻿@{
+    var mode = (ViewBag.Mode as string ?? "login").ToLowerInvariant();
+    ViewData["Title"] = mode == "register" ? "Create Collector Account" : "Collector Login";
+}
+
+<section class="collection-hero" style="min-height:220px; padding:3rem 2rem 4rem;">
+    <img class="collection-hero__bg" src="https://mondoshop.com/cdn/shop/files/Record_Shop_Homepage-Hero_1920x1080_1_1920x640_crop_center.progressive.jpg?v=1619629172" alt="Collector Account Portal" />
+    <div class="collection-hero__overlay"></div>
+    <div class="collection-hero__content">
+        <span class="collection-hero__eyebrow">POPFETTI RECORD SHOP</span>
+        <h1 class="collection-hero__title">@(mode == "register" ? "Create Account" : "Collector Login")</h1>
+        <p class="collection-hero__subtitle">Protected by ASP.NET Core Identity PBKDF2-HMAC-SHA256 &amp; Strict Password Security</p>
+    </div>
+    <div class="rip-divider rip-divider--bottom">
+        <svg viewBox="0 0 1408 44"><use href="#shape-rip"></use></svg>
+    </div>
+</section>
+
+<div class="mondo-container py-5" style="max-width:640px;">
+    <div class="p-4 p-md-5 bg-light border border-2 border-dark">
+        <div class="d-flex gap-2 mb-4">
+            <a asp-action="AccountPortal" asp-route-mode="login"
+               class="page-btn-mondo flex-grow-1 @(mode != "register" ? "is-current" : "")">Login</a>
+            <a asp-action="AccountPortal" asp-route-mode="register"
+               class="page-btn-mondo flex-grow-1 @(mode == "register" ? "is-current" : "")">Create Account</a>
+        </div>
+
+        @if (mode == "register")
+        {
+            <h4 class="fw-black text-uppercase mb-3" style="font-weight:900;">Register New Collector Account</h4>
+            <div class="mb-3">
+                <label class="form-label fw-bold small text-uppercase">Full Name</label>
+                <input type="text" class="form-control rounded-0 border-2 border-dark" placeholder="Enter your full name" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold small text-uppercase">Email Address</label>
+                <input type="email" class="form-control rounded-0 border-2 border-dark" placeholder="collector@popfetti.com" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold small text-uppercase">Password (No Spaces Allowed)</label>
+                <input type="password" class="form-control rounded-0 border-2 border-dark" placeholder="Min 8 chars, upper, lower, digit, symbol, no spaces" />
+                <div class="form-text small">Enforced by CustomPasswordValidator: spaces/whitespace are strictly prohibited.</div>
+            </div>
+            <a asp-action="Index" class="btn-mondo-primary w-100 mt-2">Create Collector Account</a>
+        }
+        else
+        {
+            <h4 class="fw-black text-uppercase mb-3" style="font-weight:900;">Sign In To Your Crate</h4>
+            <div class="mb-3">
+                <label class="form-label fw-bold small text-uppercase">Email Address</label>
+                <input type="email" class="form-control rounded-0 border-2 border-dark" value="collector@popfetti.com" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold small text-uppercase">Password</label>
+                <input type="password" class="form-control rounded-0 border-2 border-dark" value="Collector@123456" />
+            </div>
+            <a asp-action="Index" class="btn-mondo-primary w-100 mt-2">Sign In</a>
+        }
+    </div>
+</div>

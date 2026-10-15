@@ -1,0 +1,52 @@
+﻿@{
+    ViewData["Title"] = "Seller Center";
+}
+
+<section class="collection-hero" style="min-height:220px; padding:3rem 2rem 4rem;">
+    <img class="collection-hero__bg" src="https://mondoshop.com/cdn/shop/files/Record_Shop_Homepage-Hero_1920x1080_1_1920x640_crop_center.progressive.jpg?v=1619629172" alt="Seller Center" />
+    <div class="collection-hero__overlay"></div>
+    <div class="collection-hero__content">
+        <span class="collection-hero__eyebrow">POPFETTI RECORD SHOP &bull; MERCHANT PORTAL</span>
+        <h1 class="collection-hero__title">Seller Center</h1>
+        <p class="collection-hero__subtitle">Manage catalog inventory, pressings, orders, and merchant releases</p>
+    </div>
+    <div class="rip-divider rip-divider--bottom">
+        <svg viewBox="0 0 1408 44" aria-hidden="true" focusable="false"><use href="#shape-rip" xlink:href="#shape-rip"></use></svg>
+    </div>
+</section>
+
+<div class="mondo-container py-5">
+    <div class="row g-4">
+        <div class="col-12 col-md-4">
+            <div class="p-4 bg-white border border-2 border-dark text-center">
+                <div class="text-muted small text-uppercase fw-bold mb-1">Active Pressings</div>
+                <div class="fs-1 fw-black text-dark" style="color:var(--mondo-red);">16</div>
+                <p class="small text-muted mb-0 mt-2">Active vinyl releases in shop</p>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="p-4 bg-white border border-2 border-dark text-center">
+                <div class="text-muted small text-uppercase fw-bold mb-1">Pending Orders</div>
+                <div class="fs-1 fw-black text-dark">8</div>
+                <p class="small text-muted mb-0 mt-2">Orders awaiting acoustic packaging</p>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="p-4 bg-white border border-2 border-dark text-center">
+                <div class="text-muted small text-uppercase fw-bold mb-1">Gross Revenue</div>
+                <div class="fs-1 fw-black" style="color:var(--mondo-red);">£12,480.00</div>
+                <p class="small text-muted mb-0 mt-2">This month's vinyl drop earnings</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-5 p-4 p-md-5 bg-white border border-2 border-dark">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3 class="fw-black text-uppercase m-0">Merchant Management Panel</h3>
+            <a asp-controller="Home" asp-action="Collection" class="btn btn-dark rounded-0 px-3 py-2 small fw-bold text-uppercase">+ Add New Vinyl Drop</a>
+        </div>
+        <div class="alert alert-info rounded-0 border-2 border-dark small">
+            <strong>Merchant Status:</strong> Active Authorized Record Label. You have full privileges to list albums, modify stock, and review customer feedback.
+        </div>
+    </div>
+</div>

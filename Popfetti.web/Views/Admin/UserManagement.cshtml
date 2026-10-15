@@ -1,0 +1,254 @@
+﻿@model Popfetti.Models.ViewModels.UserManagementVM
+@{
+    Layout = "_WorkspaceLayout";
+    ViewData["Title"] = "User Management";
+    ViewData["ModuleTitle"] = "User Management";
+}
+
+<div class="w-100">
+    <div id="userAlertBox" class="alert d-none rounded-0 border-2 border-dark mb-4 fw-bold"></div>
+
+    <!-- 1. Top Search & Filter Bar -->
+    <div class="bg-white p-4 border border-2 border-dark mb-4" style="box-shadow:0 8px 24px rgba(0,0,0,0.04);">
+        <form method="get" asp-action="UserManagement" class="row g-3 align-items-end">
+            <div class="col-12 col-md-5">
+                <label class="form-label fw-bold small text-uppercase">Search: Name or Email</label>
+                <input type="text" name="q" value="@Model.SearchTerm" class="form-control rounded-0 border-2 border-dark" placeholder="Search by name or email..." />
+            </div>
+
+            <div class="col-6 col-md-3">
+                <label class="form-label fw-bold small text-uppercase">Role</label>
+                <select name="role" class="form-select rounded-0 border-2 border-dark">
+                    <option value="All" selected="@(Model.RoleFilter == "All")">All Roles</option>
+                    <option value="Admin" selected="@(Model.RoleFilter == "Admin")">Admin</option>
+                    <option value="Seller" selected="@(Model.RoleFilter == "Seller")">Seller</option>
+                    <option value="Buyer" selected="@(Model.RoleFilter == "Buyer")">Buyer</option>
+                </select>
+            </div>
+
+            <div class="col-6 col-md-2">
+                <label class="form-label fw-bold small text-uppercase">Status</label>
+                <select name="status" class="form-select rounded-0 border-2 border-dark">
+                    <option value="All" selected="@(Model.StatusFilter == "All")">All</option>
+                    <option value="Active" selected="@(Model.StatusFilter == "Active")">Active</option>
+                    <option value="Disabled" selected="@(Model.StatusFilter == "Disabled" || Model.StatusFilter == "Suspended")">Disabled</option>
+                </select>
+            </div>
+
+            <div class="col-12 col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-dark rounded-0 fw-bold w-100 text-uppercase">Search</button>
+                <a asp-action="UserManagement" class="btn btn-outline-secondary rounded-0 fw-bold text-uppercase">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- 2. Users Table -->
+    <div class="bg-white border border-2 border-dark mb-4" style="box-shadow:0 8px 24px rgba(0,0,0,0.04);">
+        <div class="d-flex justify-content-between align-items-center p-3 border-bottom border-dark bg-light">
+            <h5 class="fw-black text-uppercase m-0">Platform User Accounts</h5>
+            <span class="badge bg-dark rounded-0 px-3 py-2 text-uppercase fw-bold">Total: @Model.TotalUsers items</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-dark text-uppercase small">
+                    <tr>
+                        <th style="width: 100px;">ID</th>
+                        <th>ROLE</th>
+                        <th>NAME</th>
+                        <th>EMAIL</th>
+                        <th>STATUS</th>
+                        <th class="text-end" style="width: 140px;">ACTION</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Users.Any())
+                    {
+                        @foreach (var user in Model.Users)
+                        {
+                            bool isActive = string.Equals(user.Status, "Active", StringComparison.OrdinalIgnoreCase);
+                            <tr id="user-row-@user.Id">
+                                <td class="font-monospace small text-muted" title="@user.Id">
+                                    @(user.Id.Length > 8 ? user.Id.Substring(0, 8) + "..." : user.Id)
+                                </td>
+                                <td>
+                                    <span class="badge @(user.RoleName == "Admin" ? "bg-danger" : (user.RoleName == "Seller" ? "bg-dark" : "bg-secondary")) rounded-0 text-uppercase fw-bold">
+                                        @user.RoleName
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <img src="@(string.IsNullOrEmpty(user.AvatarUrl) ? (user.RoleName == "Admin" ? "/images/avatar-admin.svg" : (user.RoleName == "Seller" ? "/images/avatar-seller.svg" : "/images/avatar-buyer.svg")) : user.AvatarUrl)"
+                                             alt="@user.UserName"
+                                             class="rounded-circle border border-1 border-dark object-fit-cover"
+                                             style="width:32px; height:32px;" />
+                                        <div>
+                                            <div class="fw-bold text-dark">@(string.IsNullOrWhiteSpace(user.FullName) ? user.UserName : user.FullName)</div>
+                                            <div class="text-muted" style="font-size:11px;">@user.UserName</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="small">
+                                    @user.Email
+                                </td>
+                                <td>
+                                    @if (isActive)
+                                    {
+                                        <span class="badge bg-success rounded-0 fw-bold px-2 py-1 text-uppercase" id="status-badge-@user.Id">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary rounded-0 fw-bold px-2 py-1 text-uppercase" id="status-badge-@user.Id">Disabled</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    @if (user.RoleName == "Admin")
+                                    {
+                                        <span class="badge bg-light text-muted border border-secondary rounded-0 small">Protected</span>
+                                    }
+                                    else if (isActive)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-warning text-dark rounded-0 fw-bold toggle-status-btn px-3"
+                                                data-id="@user.Id"
+                                                data-target="Disabled"
+                                                data-name="@(user.FullName ?? user.UserName)">
+                                            Disable
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="btn btn-sm btn-success rounded-0 fw-bold toggle-status-btn px-3"
+                                                data-id="@user.Id"
+                                                data-target="Active"
+                                                data-name="@(user.FullName ?? user.UserName)">
+                                            Enable
+                                        </button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">No users found matching query.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 3. Pagination Controller (Always visible) -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-3 border-top border-dark">
+        <div class="small text-muted fw-bold">
+            @if (Model.TotalUsers > 0)
+            {
+                <span>Showing @(((Model.PageIndex - 1) * Model.PageSize) + 1) to @(Math.Min(Model.PageIndex * Model.PageSize, Model.TotalUsers)) of Total: @Model.TotalUsers items</span>
+            }
+            else
+            {
+                <span>Showing 0 to 0 of Total: 0 items</span>
+            }
+        </div>
+        <nav aria-label="User Accounts Pagination">
+            <ul class="pagination pagination-sm m-0">
+                <li class="page-item @(Model.PageIndex <= 1 ? "disabled" : "")">
+                    <a class="page-link rounded-0 border-dark text-dark"
+                       asp-action="UserManagement"
+                       asp-route-page="@(Model.PageIndex - 1)"
+                       asp-route-pageSize="@Model.PageSize"
+                       asp-route-q="@Model.SearchTerm"
+                       asp-route-role="@Model.RoleFilter"
+                       asp-route-status="@Model.StatusFilter">&laquo; Prev</a>
+                </li>
+                @for (int p = 1; p <= Math.Max(1, Model.TotalPages); p++)
+                {
+                    <li class="page-item @(p == Model.PageIndex ? "active" : "")">
+                        <a class="page-link rounded-0 border-dark text-dark @(p == Model.PageIndex ? "bg-dark text-white fw-bold" : "")"
+                           asp-action="UserManagement"
+                           asp-route-page="@p"
+                           asp-route-pageSize="@Model.PageSize"
+                           asp-route-q="@Model.SearchTerm"
+                           asp-route-role="@Model.RoleFilter"
+                           asp-route-status="@Model.StatusFilter">@p</a>
+                    </li>
+                }
+                <li class="page-item @(Model.PageIndex >= Model.TotalPages ? "disabled" : "")">
+                    <a class="page-link rounded-0 border-dark text-dark"
+                       asp-action="UserManagement"
+                       asp-route-page="@(Model.PageIndex + 1)"
+                       asp-route-pageSize="@Model.PageSize"
+                       asp-route-q="@Model.SearchTerm"
+                       asp-route-role="@Model.RoleFilter"
+                       asp-route-status="@Model.StatusFilter">Next &raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</div>
+
+@Html.AntiForgeryToken()
+
+@section Scripts {
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+        const token = tokenInput ? tokenInput.value : "";
+        const alertBox = document.getElementById("userAlertBox");
+
+        function showAlert(msg, isSuccess) {
+            alertBox.className = `alert rounded-0 border-2 border-dark mb-4 fw-bold ${isSuccess ? "alert-success" : "alert-danger"}`;
+            alertBox.innerText = msg;
+            alertBox.classList.remove("d-none");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            if (window.autoDismissBannerAlert) {
+                window.autoDismissBannerAlert(alertBox, 1800);
+            }
+        }
+
+        document.querySelectorAll(".toggle-status-btn").forEach(btn => {
+            btn.addEventListener("click", function () {
+                const userId = this.getAttribute("data-id");
+                const targetStatus = this.getAttribute("data-target");
+                const userName = this.getAttribute("data-name");
+                const isDisable = targetStatus === "Disabled";
+
+                window.showConfirmDialog({
+                    title: isDisable ? "Disable User Account" : "Enable User Account",
+                    message: isDisable
+                        ? `Disable account '<strong>${userName}</strong>'? They will be immediately blocked from logging in.`
+                        : `Enable account '<strong>${userName}</strong>'? They will regain access to log in and platform features.`,
+                    confirmText: isDisable ? "Disable Account" : "Enable Account",
+                    confirmClass: isDisable ? "btn-danger" : "btn-dark",
+                    iconClass: isDisable ? "bi bi-person-x-fill text-danger" : "bi bi-person-check-fill text-success"
+                }).then(confirmed => {
+                    if (!confirmed) return;
+
+                    const formData = new FormData();
+                    formData.append("userId", userId);
+                    formData.append("newStatus", isDisable ? "Suspended" : "Active");
+
+                    fetch("/Admin/ToggleUserStatus", {
+                        method: "POST",
+                        body: formData,
+                        headers: {
+                            "RequestVerificationToken": token,
+                            "X-Requested-With": "XMLHttpRequest"
+                        }
+                    })
+                    .then(res => res.json())
+                    .then(data => {
+                        showAlert(data.message, data.success);
+                        if (data.success) {
+                            setTimeout(() => location.reload(), 600);
+                        }
+                    })
+                    .catch(err => {
+                        showAlert("An unexpected network error occurred.", false);
+                    });
+                });
+            });
+        });
+    });
+</script>
+}

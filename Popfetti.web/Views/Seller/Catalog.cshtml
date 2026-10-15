@@ -1,0 +1,629 @@
+@model Popfetti.Models.ViewModels.SellerCatalogVM
+@{
+    Layout = "_WorkspaceLayout";
+    ViewData["Title"] = "Vinyl Catalog Management";
+    ViewData["ModuleTitle"] = "Vinyl Catalog Management";
+}
+
+<div class="w-100">
+    <div id="catalogAlertBox" class="alert d-none rounded-0 border-2 border-dark mb-4 fw-bold"></div>
+
+    <!-- Top Action & Search Bar -->
+    <div class="bg-white p-4 border border-2 border-dark mb-4" style="box-shadow:0 8px 24px rgba(0,0,0,0.04);">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3 pb-3 border-bottom">
+            <div>
+                <h4 class="fw-black text-uppercase m-0">Merchant Catalog Inventory</h4>
+                <div class="text-muted small">Manage pressings, stock levels, artwork, and release audit statuses</div>
+            </div>
+            <button type="button" class="btn btn-danger rounded-0 fw-bold px-4 py-2 text-uppercase" onclick="openAddVinylModal()">
+                <i class="bi bi-plus-lg me-1"></i>+ Add New Vinyl Drop
+            </button>
+        </div>
+
+        <form method="get" asp-action="Catalog" class="row g-3 align-items-end" id="catalogFilterForm">
+            <div class="col-12 col-md-4">
+                <label class="form-label fw-bold small text-uppercase">Keyword Search</label>
+                <input type="text" name="q" value="@Model.SearchTerm" class="form-control rounded-0 border-2 border-dark" placeholder="Title, artist, composer, label..." />
+            </div>
+
+            <div class="col-6 col-md-2">
+                <label class="form-label fw-bold small text-uppercase">Store Status</label>
+                <select name="status" class="form-select rounded-0 border-2 border-dark">
+                    <option value="All" selected="@(Model.StatusFilter == "All")">All Statuses</option>
+                    <option value="Active" selected="@(Model.StatusFilter == "Active")">Active (Live)</option>
+                    <option value="Draft" selected="@(Model.StatusFilter == "Draft")">Draft</option>
+                    <option value="Archived" selected="@(Model.StatusFilter == "Archived")">Archived</option>
+                </select>
+            </div>
+
+            <div class="col-6 col-md-2">
+                <label class="form-label fw-bold small text-uppercase">Music Genre</label>
+                <select name="genreId" class="form-select rounded-0 border-2 border-dark">
+                    <option value="">All Genres</option>
+                    @foreach (var g in Model.Genres)
+                    {
+                        <option value="@g.Id" selected="@(Model.GenreId == g.Id)">@g.GenreName</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-6 col-md-2">
+                <label class="form-label fw-bold small text-uppercase">Format</label>
+                <select name="typeId" class="form-select rounded-0 border-2 border-dark">
+                    <option value="">All Formats</option>
+                    @foreach (var t in Model.VinylTypes)
+                    {
+                        <option value="@t.Id" selected="@(Model.TypeId == t.Id)">@t.TypeName</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-6 col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-dark rounded-0 fw-bold w-100 text-uppercase">Filter</button>
+                <a asp-action="Catalog" class="btn btn-outline-secondary rounded-0 fw-bold text-uppercase">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Catalog Table -->
+    <div class="bg-white border border-2 border-dark mb-4" style="box-shadow:0 8px 24px rgba(0,0,0,0.04);">
+        <div class="d-flex justify-content-between align-items-center p-3 border-bottom border-dark bg-light">
+            <h5 class="fw-black text-uppercase m-0">Catalog Inventory List</h5>
+            <span class="badge bg-dark rounded-0 px-3 py-2 text-uppercase fw-bold">Total: @Model.TotalItems items</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-dark text-uppercase small">
+                    <tr>
+                        <th style="width:60px;">Cover</th>
+                        <th>Album Details</th>
+                        <th>Format &amp; Genre</th>
+                        <th>Price (&pound;)</th>
+                        <th>Stock</th>
+                        <th>Status</th>
+                        <th>Audit</th>
+                        <th class="text-end" style="min-width:140px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Items.Any())
+                    {
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr id="vinyl-row-@item.Id">
+                                <td>
+                                    <img src="@(string.IsNullOrEmpty(item.CoverImage) ? "/images/popfetti-logo.png" : item.CoverImage)"
+                                         alt="@item.Title"
+                                         class="border border-1 border-dark object-fit-cover"
+                                         style="width:48px; height:48px;" />
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-dark">@item.Title</div>
+                                    <div class="text-muted small">
+                                        @(string.IsNullOrWhiteSpace(item.Artist) ? "" : $"Artist: {item.Artist} • ")
+                                        @(string.IsNullOrWhiteSpace(item.Label) ? "" : $"Label: {item.Label}")
+                                    </div>
+                                </td>
+                                <td class="small">
+                                    <span class="badge bg-dark text-white rounded-0">@(item.VinylType?.TypeName ?? "Vinyl")</span>
+                                    <span class="badge bg-light text-dark border border-secondary rounded-0">@(item.Genre?.GenreName ?? "General")</span>
+                                </td>
+                                <td class="fw-black" style="color:var(--mondo-red); font-size:1.05rem;">
+                                    &pound;@item.Price.ToString("0.00")
+                                </td>
+                                <td>
+                                    @if (item.Stock > 5)
+                                    {
+                                        <span class="badge bg-success rounded-0 px-2 py-1">@item.Stock in stock</span>
+                                    }
+                                    else if (item.Stock > 0)
+                                    {
+                                        <span class="badge bg-warning text-dark rounded-0 px-2 py-1">@item.Stock (Low Stock)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger rounded-0 px-2 py-1">Sold Out (0)</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (item.Status == "Active")
+                                    {
+                                        <span class="badge bg-success rounded-0 text-uppercase fw-bold">Active</span>
+                                    }
+                                    else if (item.Status == "Draft")
+                                    {
+                                        <span class="badge bg-secondary rounded-0 text-uppercase fw-bold">Draft</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-dark rounded-0 text-uppercase fw-bold">Archived</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (item.AuditStatus == "Approved")
+                                    {
+                                        <span class="badge bg-success rounded-0 text-uppercase fw-bold" title="Approved for public shop">
+                                            <i class="bi bi-check-circle me-1"></i>Approved
+                                        </span>
+                                    }
+                                    else if (item.AuditStatus == "Rejected")
+                                    {
+                                        <div>
+                                            <span class="badge bg-danger rounded-0 text-uppercase fw-bold">
+                                                <i class="bi bi-x-circle me-1"></i>Rejected
+                                            </span>
+                                            <div class="mt-1 p-2 bg-danger-subtle border border-danger text-danger text-start rounded-0" style="font-size: 11px; max-width: 180px; line-height: 1.35; border-left: 3px solid #dc3545 !important;">
+                                                <div class="fw-bold text-uppercase mb-1" style="font-size: 10px;">
+                                                    <i class="bi bi-exclamation-triangle-fill me-1"></i>Rejection Reason:
+                                                </div>
+                                                <div class="text-break">
+                                                    @(!string.IsNullOrWhiteSpace(item.AuditReason) ? item.AuditReason : "Compliance criteria not met.")
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark rounded-0 text-uppercase fw-bold">
+                                            <i class="bi bi-hourglass-split me-1"></i>Pending
+                                        </span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-inline-flex gap-1">
+                                        <button type="button" class="btn btn-sm btn-outline-dark rounded-0 fw-bold" onclick="openEditVinylModal(@item.Id)">
+                                            Edit
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-danger rounded-0 fw-bold" onclick="deleteVinyl(@item.Id, '@item.Title')">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center py-5 text-muted">
+                                <i class="bi bi-disc fs-1 d-block mb-2 text-secondary opacity-50"></i>
+                                No vinyl records found matching your filters.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Pagination (Always visible) -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-3 border-top border-dark">
+        <div class="small text-muted fw-bold">
+            @if (Model.TotalItems > 0)
+            {
+                <span>Showing @(((Model.PageIndex - 1) * Model.PageSize) + 1) to @(Math.Min(Model.PageIndex * Model.PageSize, Model.TotalItems)) of @Model.TotalItems pressings</span>
+            }
+            else
+            {
+                <span>Showing 0 to 0 of 0 pressings</span>
+            }
+        </div>
+        <nav aria-label="Seller Catalog Pagination">
+            <ul class="pagination pagination-sm m-0">
+                <li class="page-item @(Model.PageIndex <= 1 ? "disabled" : "")">
+                    <a class="page-link rounded-0 border-dark text-dark"
+                       asp-action="Catalog"
+                       asp-route-page="@(Model.PageIndex - 1)"
+                       asp-route-pageSize="@Model.PageSize"
+                       asp-route-q="@Model.SearchTerm"
+                       asp-route-status="@Model.StatusFilter"
+                       asp-route-genreId="@Model.GenreId"
+                       asp-route-typeId="@Model.TypeId">&laquo; Prev</a>
+                </li>
+                @for (int p = 1; p <= Math.Max(1, Model.TotalPages); p++)
+                {
+                    <li class="page-item @(p == Model.PageIndex ? "active" : "")">
+                        <a class="page-link rounded-0 border-dark text-dark @(p == Model.PageIndex ? "bg-dark text-white fw-bold" : "")"
+                           asp-action="Catalog"
+                           asp-route-page="@p"
+                           asp-route-pageSize="@Model.PageSize"
+                           asp-route-q="@Model.SearchTerm"
+                           asp-route-status="@Model.StatusFilter"
+                           asp-route-genreId="@Model.GenreId"
+                           asp-route-typeId="@Model.TypeId">@p</a>
+                    </li>
+                }
+                <li class="page-item @(Model.PageIndex >= Model.TotalPages ? "disabled" : "")">
+                    <a class="page-link rounded-0 border-dark text-dark"
+                       asp-action="Catalog"
+                       asp-route-page="@(Model.PageIndex + 1)"
+                       asp-route-pageSize="@Model.PageSize"
+                       asp-route-q="@Model.SearchTerm"
+                       asp-route-status="@Model.StatusFilter"
+                       asp-route-genreId="@Model.GenreId"
+                       asp-route-typeId="@Model.TypeId">Next &raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</div>
+
+<!-- =========================================================================
+     MODAL: ADD / EDIT VINYL LISTING (1:1 with Storefront Fields)
+     ========================================================================= -->
+<div class="modal fade" id="vinylEditModal" tabindex="-1" aria-labelledby="vinylEditModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content rounded-0 border-2 border-dark" style="box-shadow: 0 16px 48px rgba(0,0,0,0.25);">
+            <div class="modal-header bg-dark text-white rounded-0 px-4 py-3">
+                <h5 class="modal-title fw-black text-uppercase d-flex align-items-center gap-2" id="vinylEditModalLabel">
+                    <i class="bi bi-disc text-danger fs-4"></i> <span id="modalActionTitle">Add New Vinyl Drop</span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="vinylForm" onsubmit="saveVinylForm(event)">
+                <div class="modal-body p-4">
+                    <input type="hidden" id="vinylId" name="Id" value="0" />
+
+                    <!-- Rejection Alert Box (Visible if rejected by admin) -->
+                    <div id="modalRejectionAlert" class="alert alert-danger rounded-0 border-2 border-danger d-none mb-4 py-2 px-3 small">
+                        <div class="fw-bold text-uppercase mb-1"><i class="bi bi-x-circle-fill me-1"></i>ADMIN REJECTION REASON:</div>
+                        <div id="modalRejectionReasonText" class="text-break"></div>
+                        <div class="text-muted mt-1" style="font-size:11px;">* Please correct the requested items and click Save to re-submit for review.</div>
+                    </div>
+
+                    <!-- Section 1: Basic Fields -->
+                    <h6 class="fw-black text-uppercase border-bottom pb-2 mb-3 text-danger">1. Core Pressing Attributes</h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-bold small text-uppercase">Album Title &amp; Spec <span class="text-danger">*</span></label>
+                            <input type="text" id="vinylTitle" name="Title" required class="form-control rounded-0 border-2 border-dark" placeholder="e.g. Blade Runner 2049 Original Soundtrack 2XLP" />
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label fw-bold small text-uppercase">Price (&pound; GBP) <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text rounded-0 border-2 border-dark bg-light fw-bold">&pound;</span>
+                                <input type="number" step="0.01" min="0.01" id="vinylPrice" name="Price" required class="form-control rounded-0 border-2 border-dark" placeholder="45.00" />
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label fw-bold small text-uppercase">Stock Quantity <span class="text-danger">*</span></label>
+                            <input type="number" min="0" max="100000" id="vinylStock" name="Stock" required class="form-control rounded-0 border-2 border-dark" placeholder="50" />
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fw-bold small text-uppercase">Origin / Dispatch Location</label>
+                            <input type="text" id="vinylOriginLocation" name="OriginLocation" class="form-control rounded-0 border-2 border-dark" value="London, UK" placeholder="e.g. London, UK" />
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label class="form-label fw-bold small text-uppercase">Format Specification <span class="text-danger">*</span></label>
+                            <select id="vinylTypeId" name="TypeId" required class="form-select rounded-0 border-2 border-dark">
+                                @foreach (var t in Model.VinylTypes)
+                                {
+                                    <option value="@t.Id">@t.TypeName</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label class="form-label fw-bold small text-uppercase">Music Genre <span class="text-danger">*</span></label>
+                            <select id="vinylGenreId" name="GenreId" required class="form-select rounded-0 border-2 border-dark">
+                                @foreach (var g in Model.Genres)
+                                {
+                                    <option value="@g.Id">@g.GenreName</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Section 2: Professional Fields -->
+                    <h6 class="fw-black text-uppercase border-bottom pb-2 mb-3 text-danger">2. Professional Catalog Credits</h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-6 col-md-3">
+                            <label class="form-label fw-bold small text-uppercase">Composer</label>
+                            <input type="text" id="vinylComposer" name="Composer" class="form-control rounded-0 border-2 border-dark" placeholder="e.g. Hans Zimmer" />
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label fw-bold small text-uppercase">Record Label</label>
+                            <input type="text" id="vinylLabel" name="Label" class="form-control rounded-0 border-2 border-dark" placeholder="e.g. Mondo Records" />
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label fw-bold small text-uppercase">Original IP / Franchise</label>
+                            <input type="text" id="vinylProperty" name="Property" class="form-control rounded-0 border-2 border-dark" placeholder="e.g. Blade Runner" />
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label fw-bold small text-uppercase">Jacket Artist / Illustrator</label>
+                            <input type="text" id="vinylArtist" name="Artist" class="form-control rounded-0 border-2 border-dark" placeholder="e.g. Greg Ruth" />
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-bold small text-uppercase">Special Edition Craft Tag</label>
+                            <input type="text" id="vinylSpecialEditionTag" name="SpecialEditionTag" class="form-control rounded-0 border-2 border-dark" placeholder="e.g. 180g Neon Pink &amp; Cyan Splatter Vinyl" />
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-bold small text-uppercase">Initial Status</label>
+                            <select id="vinylStatus" name="Status" class="form-select rounded-0 border-2 border-dark">
+                                <option value="Active">Active (Publish live to store upon approval)</option>
+                                <option value="Draft">Draft (Save in merchant warehouse)</option>
+                                <option value="Archived">Archived (Unpublished)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Section 3: Media & Rich Text -->
+                    <h6 class="fw-black text-uppercase border-bottom pb-2 mb-3 text-danger">3. Artwork Media &amp; Storytelling</h6>
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-bold small text-uppercase">Primary Cover Image URL</label>
+                            <input type="text" id="vinylCoverImage" name="CoverImage" class="form-control rounded-0 border-2 border-dark" placeholder="https://... or /images/..." />
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-bold small text-uppercase">Preview Audio Slice URL (MP3/WAV)</label>
+                            <input type="text" id="vinylPreviewAudioUrl" name="PreviewAudioUrl" class="form-control rounded-0 border-2 border-dark" placeholder="https://... audio stream link" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold small text-uppercase">Detail Image URLs (One URL per line or comma separated)</label>
+                            <textarea id="vinylDetailImages" name="DetailImages" rows="3" class="form-control rounded-0 border-2 border-dark" placeholder="Paste image URLs here (separate multiple links with a new line or comma)..."></textarea>
+                            <div class="form-text small">Paste pure image URLs only. Multiple images can be separated by a new line or comma. No JSON brackets or quotes required.</div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold small text-uppercase">Background Story &amp; Pressing Notes</label>
+                            <textarea id="vinylDescription" name="Description" rows="4" class="form-control rounded-0 border-2 border-dark" placeholder="Enter pressing details, master source notes, package gatefold features..."></textarea>
+                            <div class="form-text small">Plain English description. Pure natural paragraphs with no HTML tags.</div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold small text-uppercase">Tracklist (Side A / Side B)</label>
+                            <textarea id="vinylTracklist" name="Tracklist" rows="3" class="form-control rounded-0 border-2 border-dark font-monospace small" placeholder="Side A: 01 Track One (3:45)...&#10;Side B: 02 Track Two (4:12)..."></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light rounded-0 px-4 py-3 d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary rounded-0 fw-bold px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger rounded-0 fw-bold px-4 text-uppercase" id="saveVinylSubmitBtn">
+                        Save &amp; Submit Listing
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@Html.AntiForgeryToken()
+
+@section Scripts {
+<script>
+    const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+    const token = tokenInput ? tokenInput.value : "";
+    const alertBox = document.getElementById("catalogAlertBox");
+    const editModalEl = document.getElementById('vinylEditModal');
+
+    function getEditModal() {
+        return bootstrap.Modal.getInstance(editModalEl) || new bootstrap.Modal(editModalEl);
+    }
+
+    function showAlert(msg, isSuccess) {
+        if (!alertBox) return;
+        alertBox.className = `alert rounded-0 border-2 border-dark mb-4 fw-bold ${isSuccess ? "alert-success" : "alert-danger"}`;
+        alertBox.innerText = msg;
+        alertBox.classList.remove("d-none");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        if (window.autoDismissBannerAlert) {
+            window.autoDismissBannerAlert(alertBox, 1800);
+        }
+    }
+
+    // Strip HTML tags and decode on client side
+    function stripHtmlClient(html) {
+        if (!html) return '';
+        let text = html.replace(/<(br\s*\/|\/p|\/div|\/li|\/tr|li|p|div)>/gi, '\n');
+        text = text.replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, '');
+        text = text.replace(/<[^>]+>/g, '');
+        const tmp = document.createElement('div');
+        tmp.innerHTML = text;
+        text = tmp.textContent || tmp.innerText || '';
+        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+        return lines.join('\n\n').trim();
+    }
+
+    // Unpack JSON array or raw string into clean newline-separated URLs (strictly no brackets or quotes)
+    function formatDetailImagesForEdit(raw) {
+        if (!raw) return '';
+        let trimmed = raw.trim();
+        if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+            try {
+                const arr = JSON.parse(trimmed);
+                if (Array.isArray(arr)) {
+                    return arr.map(u => (u || '').trim().replace(/^["']|["']$/g, '')).filter(Boolean).join('\n');
+                }
+            } catch (e) {
+                // Fallback: strip brackets and quotes
+                return trimmed.replace(/^\[|\]$/g, '').split(/[\r\n,]+/).map(s => s.replace(/["']/g, '').trim()).filter(Boolean).join('\n');
+            }
+        }
+        return trimmed.split(/[\r\n,]+/).map(s => s.replace(/["'\[\]]/g, '').trim()).filter(Boolean).join('\n');
+    }
+
+    // Automatically pack newline/comma separated URLs into clean JSON array string
+    function packDetailImagesToJson(raw) {
+        if (!raw) return '';
+        const urls = raw.split(/[\r\n,]+/)
+            .map(s => s.replace(/["'\[\]\\]/g, '').trim())
+            .filter(s => s.length > 0 && (s.startsWith('http://') || s.startsWith('https://') || s.startsWith('/images/')));
+        const distinct = Array.from(new Set(urls));
+        return distinct.length > 0 ? JSON.stringify(distinct) : '';
+    }
+
+    function openAddVinylModal() {
+        document.getElementById('vinylForm').reset();
+        document.getElementById('vinylId').value = "0";
+        document.getElementById('modalActionTitle').innerText = "Add New Vinyl Drop";
+        document.getElementById('modalRejectionAlert').classList.add('d-none');
+        document.getElementById('vinylOriginLocation').value = "London, UK";
+        document.getElementById('vinylDetailImages').value = "";
+        document.getElementById('vinylDescription').value = "";
+        getEditModal().show();
+    }
+
+    function openEditVinylModal(id) {
+        document.getElementById('vinylForm').reset();
+        document.getElementById('modalActionTitle').innerText = "Edit Vinyl Pressing #" + id;
+        document.getElementById('modalRejectionAlert').classList.add('d-none');
+
+        fetch(`/Seller/GetVinyl?id=${id}`)
+            .then(res => res.json())
+            .then(data => {
+                if (!data.success) {
+                    window.showAlertModal(data.message || "Failed to load vinyl details.", "Load Error", "bi bi-exclamation-circle-fill text-danger");
+                    return;
+                }
+                const v = data.vinyl;
+                document.getElementById('vinylId').value = v.id;
+                document.getElementById('vinylTitle').value = v.title || '';
+                document.getElementById('vinylPrice').value = v.price || 0;
+                document.getElementById('vinylStock').value = v.stock || 0;
+                document.getElementById('vinylOriginLocation').value = v.originLocation || 'London, UK';
+                document.getElementById('vinylTypeId').value = v.typeId;
+                document.getElementById('vinylGenreId').value = v.genreId;
+                document.getElementById('vinylComposer').value = v.composer || '';
+                document.getElementById('vinylLabel').value = v.label || '';
+                document.getElementById('vinylProperty').value = v.property || '';
+                document.getElementById('vinylArtist').value = v.artist || '';
+                document.getElementById('vinylSpecialEditionTag').value = v.specialEditionTag || '';
+                document.getElementById('vinylStatus').value = v.status || 'Active';
+                document.getElementById('vinylCoverImage').value = v.coverImage || '';
+                // Guaranteed clean newline-separated URLs without JSON brackets or quotes
+                document.getElementById('vinylDetailImages').value = formatDetailImagesForEdit(v.detailImages);
+                document.getElementById('vinylPreviewAudioUrl').value = v.previewAudioUrl || '';
+                // Guaranteed clean plain text without HTML tags
+                document.getElementById('vinylDescription').value = stripHtmlClient(v.description || '');
+                document.getElementById('vinylTracklist').value = v.tracklist || '';
+
+                // Display rejection alert if listing was rejected by admin
+                const rejectionBox = document.getElementById('modalRejectionAlert');
+                if (v.auditStatus === "Rejected") {
+                    document.getElementById('modalRejectionReasonText').innerText = v.auditReason || 'Compliance criteria not met. Please review product details and re-submit.';
+                    rejectionBox.classList.remove('d-none');
+                } else {
+                    rejectionBox.classList.add('d-none');
+                }
+
+                getEditModal().show();
+            })
+            .catch(() => window.showAlertModal("A network error occurred while loading vinyl details.", "Network Error", "bi bi-wifi-off text-danger"));
+    }
+
+    async function saveVinylForm(e) {
+        e.preventDefault();
+        const form = document.getElementById('vinylForm');
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+
+        const submitBtn = document.getElementById('saveVinylSubmitBtn');
+        if (submitBtn.disabled) return;
+        submitBtn.disabled = true;
+        const originalBtnHtml = submitBtn.innerHTML;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Submitting...';
+
+        const formData = new FormData(form);
+
+        // Pre-process: automatically pack clean URLs into JSON array and clean description
+        const rawDetailImages = document.getElementById('vinylDetailImages').value;
+        const packedImages = packDetailImagesToJson(rawDetailImages);
+        formData.set('DetailImages', packedImages);
+
+        const cleanDesc = stripHtmlClient(document.getElementById('vinylDescription').value);
+        formData.set('Description', cleanDesc);
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 12000); // 12-second timeout
+
+        try {
+            const res = await fetch('/Seller/SaveVinyl', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'RequestVerificationToken': token,
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                signal: controller.signal
+            });
+
+            clearTimeout(timeoutId);
+
+            if (!res.ok) {
+                throw new Error(`HTTP ${res.status}`);
+            }
+
+            const data = await res.json();
+            if (data.success) {
+                const modal = getEditModal();
+                if (modal) modal.hide();
+                setTimeout(() => {
+                    document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+                    document.body.classList.remove('modal-open');
+                    document.body.style.removeProperty('padding-right');
+                }, 200);
+
+                if (window.showAlertModal) {
+                    await window.showAlertModal(data.message, "Listing Saved", "bi bi-check-circle-fill text-success", 1500);
+                } else {
+                    showAlert(data.message, true);
+                    await new Promise(r => setTimeout(r, 1500));
+                }
+                location.reload();
+            } else {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnHtml;
+                if (window.showAlertModal) {
+                    window.showAlertModal(data.message || "Failed to save listing.", "Validation Error", "bi bi-exclamation-triangle-fill text-danger", 2500);
+                } else {
+                    showAlert(data.message, false);
+                }
+            }
+        } catch (err) {
+            clearTimeout(timeoutId);
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalBtnHtml;
+            const isTimeout = err.name === 'AbortError';
+            const msg = isTimeout 
+                ? "The request timed out. Please check your network and refresh to see if the listing saved." 
+                : "Unexpected error occurred while submitting vinyl details.";
+            if (window.showAlertModal) {
+                window.showAlertModal(msg, isTimeout ? "Request Timeout" : "Submission Error", isTimeout ? "bi bi-clock-history text-warning" : "bi bi-wifi-off text-danger", 2500);
+            } else {
+                showAlert(msg, false);
+            }
+        }
+    }
+
+    function deleteVinyl(id, title) {
+        window.showConfirmDialog({
+            title: "Remove Vinyl Listing",
+            message: `Are you sure you want to remove vinyl pressing '<strong>${title}</strong>'?`,
+            confirmText: "Remove Vinyl",
+            confirmClass: "btn-danger",
+            iconClass: "bi bi-trash-fill text-danger"
+        }).then(confirmed => {
+            if (!confirmed) return;
+
+            const formData = new FormData();
+            formData.append("id", id);
+
+            fetch('/Seller/DeleteVinyl', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'RequestVerificationToken': token,
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                showAlert(data.message, data.success);
+                if (data.success) {
+                    setTimeout(() => location.reload(), 800);
+                }
+            })
+            .catch(() => window.showAlertModal("A network error occurred while deleting vinyl.", "Network Error", "bi bi-wifi-off text-danger"));
+        });
+    }
+</script>
+}

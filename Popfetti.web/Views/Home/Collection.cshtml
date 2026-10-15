@@ -1,0 +1,392 @@
+@model Popfetti.Models.ViewModels.CollectionVM
+@{
+    ViewData["Title"] = Model.CollectionTitle;
+    int fIndex = 1;
+    int? curTypeId = Model.IsCategorySectionPage ? null : Model.TypeId;
+}
+
+<!-- 1. Header Abstract Poster Area (Abstract Poster Header + Ripped Paper Bottom Edge) -->
+<section class="collection-hero">
+    <img class="collection-hero__bg" src="@Model.HeaderImageUrl" alt="@Model.CollectionTitle Poster Header" draggable="false" />
+    <div class="collection-hero__overlay"></div>
+
+    <div class="collection-hero__content">
+        <span class="collection-hero__eyebrow">@Model.CollectionEyebrow</span>
+        <h1 class="collection-hero__title">@Model.CollectionTitle</h1>
+        <p class="collection-hero__subtitle">
+            @Model.CollectionSubtitle
+        </p>
+    </div>
+
+    <div class="rip-divider rip-divider--bottom">
+        <svg viewBox="0 0 1408 44" aria-hidden="true" focusable="false">
+            <use href="#shape-rip" xlink:href="#shape-rip"></use>
+        </svg>
+    </div>
+</section>
+
+<!-- 2. Main Two-Column Layout (Sidebar filters and product grid) -->
+<div class="collection-layout">
+    <!-- Left Sidebar: Multi-facet filtering dimensions -->
+    <aside class="filter-sidebar" aria-label="Product Filters">
+        <!-- Facet 1: Stock Status (In Stock / Sold Out) -->
+        <div class="filter-block">
+            <div class="filter-block__header">
+                <h3 class="filter-block__title">@(fIndex++). Stock Status</h3>
+                <svg width="10" height="10"><use href="#icon-caret-down"></use></svg>
+            </div>
+            <div class="filter-block__body">
+                <a class="filter-option-link @(Model.StockStatus == "in-stock" ? "is-active" : "")"
+                   href="@Url.Action("Collection", new {
+                       category = Model.CollectionSlug,
+                       stockStatus = Model.StockStatus == "in-stock" ? null : "in-stock",
+                       typeId = curTypeId, genreId = Model.GenreId,
+                       artist = Model.Artist, composer = Model.Composer, property = Model.Property,
+                       label = Model.Label, q = Model.SearchKeyword, sortBy = Model.SortBy
+                   })">
+                    <span class="d-flex align-items-center">
+                        <span class="filter-checkbox">@(Model.StockStatus == "in-stock" ? "✓" : "")</span>
+                        In Stock
+                    </span>
+                    <span class="filter-count">(@Model.InStockCount)</span>
+                </a>
+                <a class="filter-option-link @(Model.StockStatus == "sold-out" ? "is-active" : "")"
+                   href="@Url.Action("Collection", new {
+                       category = Model.CollectionSlug,
+                       stockStatus = Model.StockStatus == "sold-out" ? null : "sold-out",
+                       typeId = curTypeId, genreId = Model.GenreId,
+                       artist = Model.Artist, composer = Model.Composer, property = Model.Property,
+                       label = Model.Label, q = Model.SearchKeyword, sortBy = Model.SortBy
+                   })">
+                    <span class="d-flex align-items-center">
+                        <span class="filter-checkbox">@(Model.StockStatus == "sold-out" ? "✓" : "")</span>
+                        Sold Out
+                    </span>
+                    <span class="filter-count">(@Model.SoldOutCount)</span>
+                </a>
+            </div>
+        </div>
+
+        @if (!Model.IsCategorySectionPage)
+        {
+            <!-- Facet 2: Format Type (Album / EP / Single) -->
+            <div class="filter-block">
+                <div class="filter-block__header">
+                    <h3 class="filter-block__title">@(fIndex++). Format Type</h3>
+                    <svg width="10" height="10"><use href="#icon-caret-down"></use></svg>
+                </div>
+                <div class="filter-block__body">
+                    @foreach (var opt in Model.TypeFacets)
+                    {
+                        <a class="filter-option-link @(opt.IsSelected ? "is-active" : "")"
+                           href="@Url.Action("Collection", new {
+                               category = Model.CollectionSlug,
+                               stockStatus = Model.StockStatus,
+                               typeId = opt.IsSelected ? (int?)null : opt.Value,
+                               genreId = Model.GenreId,
+                               artist = Model.Artist, composer = Model.Composer, property = Model.Property,
+                               label = Model.Label, q = Model.SearchKeyword, sortBy = Model.SortBy
+                           })">
+                            <span class="d-flex align-items-center">
+                                <span class="filter-checkbox">@(opt.IsSelected ? "✓" : "")</span>
+                                @opt.Label
+                            </span>
+                            <span class="filter-count">(@opt.Count)</span>
+                        </a>
+                    }
+                </div>
+            </div>
+        }
+
+        <!-- Facet: Genres -->
+        <div class="filter-block">
+            <div class="filter-block__header">
+                <h3 class="filter-block__title">@(fIndex++). Genres</h3>
+                <svg width="10" height="10"><use href="#icon-caret-down"></use></svg>
+            </div>
+            <div class="filter-block__body">
+                @foreach (var opt in Model.GenreFacets)
+                {
+                    <a class="filter-option-link @(opt.IsSelected ? "is-active" : "")"
+                       href="@Url.Action("Collection", new {
+                           category = Model.CollectionSlug,
+                           stockStatus = Model.StockStatus, typeId = curTypeId,
+                           genreId = opt.IsSelected ? (int?)null : opt.Value,
+                           artist = Model.Artist, composer = Model.Composer, property = Model.Property,
+                           label = Model.Label, q = Model.SearchKeyword, sortBy = Model.SortBy
+                       })">
+                        <span class="d-flex align-items-center">
+                            <span class="filter-checkbox">@(opt.IsSelected ? "✓" : "")</span>
+                            @opt.Label
+                        </span>
+                        <span class="filter-count">(@opt.Count)</span>
+                    </a>
+                }
+            </div>
+        </div>
+
+        <!-- Facet: Cover Artist -->
+        <div class="filter-block">
+            <div class="filter-block__header">
+                <h3 class="filter-block__title">@(fIndex++). Cover Artist</h3>
+                <svg width="10" height="10"><use href="#icon-caret-down"></use></svg>
+            </div>
+            <div class="filter-block__body">
+                @foreach (var opt in Model.ArtistFacets)
+                {
+                    <a class="filter-option-link @(opt.IsSelected ? "is-active" : "")"
+                       href="@Url.Action("Collection", new {
+                           category = Model.CollectionSlug,
+                           stockStatus = Model.StockStatus, typeId = curTypeId, genreId = Model.GenreId,
+                           artist = opt.IsSelected ? null : opt.Value,
+                           composer = Model.Composer, property = Model.Property,
+                           label = Model.Label, q = Model.SearchKeyword, sortBy = Model.SortBy
+                       })">
+                        <span class="d-flex align-items-center">
+                            <span class="filter-checkbox">@(opt.IsSelected ? "✓" : "")</span>
+                            @opt.Label
+                        </span>
+                        <span class="filter-count">(@opt.Count)</span>
+                    </a>
+                }
+            </div>
+        </div>
+
+        <!-- Facet: Composer -->
+        <div class="filter-block">
+            <div class="filter-block__header">
+                <h3 class="filter-block__title">@(fIndex++). Composer</h3>
+                <svg width="10" height="10"><use href="#icon-caret-down"></use></svg>
+            </div>
+            <div class="filter-block__body">
+                @foreach (var opt in Model.ComposerFacets)
+                {
+                    <a class="filter-option-link @(opt.IsSelected ? "is-active" : "")"
+                       href="@Url.Action("Collection", new {
+                           category = Model.CollectionSlug,
+                           stockStatus = Model.StockStatus, typeId = curTypeId, genreId = Model.GenreId,
+                           artist = Model.Artist,
+                           composer = opt.IsSelected ? null : opt.Value,
+                           property = Model.Property, label = Model.Label, q = Model.SearchKeyword, sortBy = Model.SortBy
+                       })">
+                        <span class="d-flex align-items-center">
+                            <span class="filter-checkbox">@(opt.IsSelected ? "✓" : "")</span>
+                            @opt.Label
+                        </span>
+                        <span class="filter-count">(@opt.Count)</span>
+                    </a>
+                }
+            </div>
+        </div>
+
+        <!-- Facet: Property (Film/Game Franchise) -->
+        <div class="filter-block">
+            <div class="filter-block__header">
+                <h3 class="filter-block__title">@(fIndex++). Property</h3>
+                <svg width="10" height="10"><use href="#icon-caret-down"></use></svg>
+            </div>
+            <div class="filter-block__body">
+                @foreach (var opt in Model.PropertyFacets)
+                {
+                    <a class="filter-option-link @(opt.IsSelected ? "is-active" : "")"
+                       href="@Url.Action("Collection", new {
+                           category = Model.CollectionSlug,
+                           stockStatus = Model.StockStatus, typeId = curTypeId, genreId = Model.GenreId,
+                           artist = Model.Artist, composer = Model.Composer,
+                           property = opt.IsSelected ? null : opt.Value,
+                           label = Model.Label, q = Model.SearchKeyword, sortBy = Model.SortBy
+                       })">
+                        <span class="d-flex align-items-center">
+                            <span class="filter-checkbox">@(opt.IsSelected ? "✓" : "")</span>
+                            @opt.Label
+                        </span>
+                        <span class="filter-count">(@opt.Count)</span>
+                    </a>
+                }
+            </div>
+        </div>
+
+        <!-- Facet: Record Label -->
+        <div class="filter-block">
+            <div class="filter-block__header">
+                <h3 class="filter-block__title">@(fIndex++). Record Label</h3>
+                <svg width="10" height="10"><use href="#icon-caret-down"></use></svg>
+            </div>
+            <div class="filter-block__body">
+                @foreach (var opt in Model.LabelFacets)
+                {
+                    <a class="filter-option-link @(opt.IsSelected ? "is-active" : "")"
+                       href="@Url.Action("Collection", new {
+                           category = Model.CollectionSlug,
+                           stockStatus = Model.StockStatus, typeId = curTypeId, genreId = Model.GenreId,
+                           artist = Model.Artist, composer = Model.Composer, property = Model.Property,
+                           label = opt.IsSelected ? null : opt.Value,
+                           q = Model.SearchKeyword, sortBy = Model.SortBy
+                       })">
+                        <span class="d-flex align-items-center">
+                            <span class="filter-checkbox">@(opt.IsSelected ? "✓" : "")</span>
+                            @opt.Label
+                        </span>
+                        <span class="filter-count">(@opt.Count)</span>
+                    </a>
+                }
+            </div>
+        </div>
+    </aside>
+
+    <!-- Right Main Content: Toolbar, sorting dropdown, and adaptive vinyl grid -->
+    <section>
+        <!-- Top Toolbar and Sort Options -->
+        <div class="collection-toolbar">
+            <div class="collection-result-count">
+                Showing <strong>@Model.Products.Count</strong> of <strong>@Model.TotalMatchingCount</strong> Vinyl Releases
+                @if (!string.IsNullOrWhiteSpace(Model.SearchKeyword))
+                {
+                    <span>for keyword &ldquo;<strong style="color:var(--mondo-red);">@Model.SearchKeyword</strong>&rdquo;</span>
+                }
+            </div>
+
+            <form method="get" asp-action="Collection" class="sort-dropdown-wrap" id="sortForm">
+                <input type="hidden" name="category" value="@Model.CollectionSlug" />
+                @if (!string.IsNullOrWhiteSpace(Model.StockStatus)) { <input type="hidden" name="stockStatus" value="@Model.StockStatus" /> }
+                @if (!Model.IsCategorySectionPage && Model.TypeId.HasValue) { <input type="hidden" name="typeId" value="@Model.TypeId" /> }
+                @if (Model.GenreId.HasValue) { <input type="hidden" name="genreId" value="@Model.GenreId" /> }
+                @if (!string.IsNullOrWhiteSpace(Model.Artist)) { <input type="hidden" name="artist" value="@Model.Artist" /> }
+                @if (!string.IsNullOrWhiteSpace(Model.Composer)) { <input type="hidden" name="composer" value="@Model.Composer" /> }
+                @if (!string.IsNullOrWhiteSpace(Model.Property)) { <input type="hidden" name="property" value="@Model.Property" /> }
+                @if (!string.IsNullOrWhiteSpace(Model.Label)) { <input type="hidden" name="label" value="@Model.Label" /> }
+                @if (!string.IsNullOrWhiteSpace(Model.SearchKeyword)) { <input type="hidden" name="q" value="@Model.SearchKeyword" /> }
+
+                <label for="sortBySelect" class="sort-dropdown-label">Sort By</label>
+                <select id="sortBySelect" name="sortBy" class="sort-select-mondo" onchange="this.form.submit()">
+                    <option value="featured" selected="@(Model.SortBy == "featured")">Featured</option>
+                    <option value="date-desc" selected="@(Model.SortBy == "date-desc")">Date: New to Old</option>
+                    <option value="date-asc" selected="@(Model.SortBy == "date-asc")">Date: Old to New</option>
+                    <option value="price-asc" selected="@(Model.SortBy == "price-asc")">Price: Low to High</option>
+                    <option value="price-desc" selected="@(Model.SortBy == "price-desc")">Price: High to Low</option>
+                    <option value="title-asc" selected="@(Model.SortBy == "title-asc")">Title: A to Z</option>
+                    <option value="title-desc" selected="@(Model.SortBy == "title-desc")">Title: Z to A</option>
+                    <option value="best-selling" selected="@(Model.SortBy == "best-selling")">Best Selling</option>
+                </select>
+            </form>
+        </div>
+
+        <!-- Active Filter Badges Bar -->
+        @if (Model.HasActiveFilters)
+        {
+            <div class="active-filters-bar">
+                @if (!string.IsNullOrWhiteSpace(Model.StockStatus))
+                {
+                    <a class="active-filter-pill" href="@Url.Action("Collection", new { category = Model.CollectionSlug, typeId = curTypeId, genreId = Model.GenreId, artist = Model.Artist, composer = Model.Composer, property = Model.Property, label = Model.Label, q = Model.SearchKeyword, sortBy = Model.SortBy })">
+                        Stock: @(Model.StockStatus == "in-stock" ? "In Stock" : "Sold Out") <span>&times;</span>
+                    </a>
+                }
+                @if (!Model.IsCategorySectionPage && Model.TypeId.HasValue)
+                {
+                    var typeName = Model.TypeFacets.FirstOrDefault(x => x.Value == Model.TypeId)?.Label ?? "Format";
+                    <a class="active-filter-pill" href="@Url.Action("Collection", new { category = Model.CollectionSlug, stockStatus = Model.StockStatus, genreId = Model.GenreId, artist = Model.Artist, composer = Model.Composer, property = Model.Property, label = Model.Label, q = Model.SearchKeyword, sortBy = Model.SortBy })">
+                        Format: @typeName <span>&times;</span>
+                    </a>
+                }
+                @if (Model.GenreId.HasValue)
+                {
+                    var genreName = Model.GenreFacets.FirstOrDefault(x => x.Value == Model.GenreId)?.Label ?? "Genre";
+                    <a class="active-filter-pill" href="@Url.Action("Collection", new { category = Model.CollectionSlug, stockStatus = Model.StockStatus, typeId = curTypeId, artist = Model.Artist, composer = Model.Composer, property = Model.Property, label = Model.Label, q = Model.SearchKeyword, sortBy = Model.SortBy })">
+                        Genre: @genreName <span>&times;</span>
+                    </a>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.Artist))
+                {
+                    <a class="active-filter-pill" href="@Url.Action("Collection", new { category = Model.CollectionSlug, stockStatus = Model.StockStatus, typeId = curTypeId, genreId = Model.GenreId, composer = Model.Composer, property = Model.Property, label = Model.Label, q = Model.SearchKeyword, sortBy = Model.SortBy })">
+                        Artist: @Model.Artist <span>&times;</span>
+                    </a>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.Composer))
+                {
+                    <a class="active-filter-pill" href="@Url.Action("Collection", new { category = Model.CollectionSlug, stockStatus = Model.StockStatus, typeId = curTypeId, genreId = Model.GenreId, artist = Model.Artist, property = Model.Property, label = Model.Label, q = Model.SearchKeyword, sortBy = Model.SortBy })">
+                        Composer: @Model.Composer <span>&times;</span>
+                    </a>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.Property))
+                {
+                    <a class="active-filter-pill" href="@Url.Action("Collection", new { category = Model.CollectionSlug, stockStatus = Model.StockStatus, typeId = curTypeId, genreId = Model.GenreId, artist = Model.Artist, composer = Model.Composer, label = Model.Label, q = Model.SearchKeyword, sortBy = Model.SortBy })">
+                        Property: @Model.Property <span>&times;</span>
+                    </a>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.Label))
+                {
+                    <a class="active-filter-pill" href="@Url.Action("Collection", new { category = Model.CollectionSlug, stockStatus = Model.StockStatus, typeId = curTypeId, genreId = Model.GenreId, artist = Model.Artist, composer = Model.Composer, property = Model.Property, q = Model.SearchKeyword, sortBy = Model.SortBy })">
+                        Label: @Model.Label <span>&times;</span>
+                    </a>
+                }
+                <a asp-action="Collection" asp-route-category="@Model.CollectionSlug"
+                   class="active-filter-pill" style="background-color:var(--mondo-red); text-transform:uppercase; font-size:0.75rem;" title="Clear all active filters">
+                    Clear All &times;
+                </a>
+            </div>
+        }
+
+        <!-- Product Grid -->
+        @if (Model.Products.Count == 0)
+        {
+            <div class="text-center py-5 my-4 bg-light border">
+                <h3 class="fw-black text-uppercase mb-2" style="font-weight:900;">No Matching Vinyl Records Found</h3>
+                <p class="text-muted mb-4">Try clearing one or more sidebar filters to view more pressings.</p>
+                <a asp-action="Collection" asp-route-category="@Model.CollectionSlug" class="btn-mondo-primary">
+                    Reset Filters
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="vinyl-grid vinyl-grid--3col">
+                @foreach (var product in Model.Products)
+                {
+                    @await Html.PartialAsync("_VinylCardPartial", product)
+                }
+            </div>
+
+            <!-- Pagination Navigation -->
+            @if (Model.TotalPages > 1)
+            {
+                <nav class="mondo-pagination" aria-label="Collection Pagination">
+                    @if (Model.CurrentPage > 1)
+                    {
+                        <a class="page-btn-mondo"
+                           href="@Url.Action("Collection", new {
+                               category = Model.CollectionSlug, stockStatus = Model.StockStatus, typeId = curTypeId,
+                               genreId = Model.GenreId, artist = Model.Artist,
+                               composer = Model.Composer, property = Model.Property, label = Model.Label,
+                               q = Model.SearchKeyword, sortBy = Model.SortBy,
+                               page = Model.CurrentPage - 1
+                           })">&larr; Prev</a>
+                    }
+
+                    @for (int p = 1; p <= Model.TotalPages; p++)
+                    {
+                        <a class="page-btn-mondo @(p == Model.CurrentPage ? "is-current" : "")"
+                           href="@Url.Action("Collection", new {
+                               category = Model.CollectionSlug, stockStatus = Model.StockStatus, typeId = curTypeId,
+                               genreId = Model.GenreId, artist = Model.Artist,
+                               composer = Model.Composer, property = Model.Property, label = Model.Label,
+                               q = Model.SearchKeyword, sortBy = Model.SortBy,
+                               page = p
+                           })">@p</a>
+                    }
+
+                    @if (Model.CurrentPage < Model.TotalPages)
+                    {
+                        <a class="page-btn-mondo"
+                           href="@Url.Action("Collection", new {
+                               category = Model.CollectionSlug, stockStatus = Model.StockStatus, typeId = curTypeId,
+                               genreId = Model.GenreId, artist = Model.Artist,
+                               composer = Model.Composer, property = Model.Property, label = Model.Label,
+                               q = Model.SearchKeyword, sortBy = Model.SortBy,
+                               page = Model.CurrentPage + 1
+                           })">Next &rarr;</a>
+                    }
+                </nav>
+            }
+        }
+    </section>
+</div>

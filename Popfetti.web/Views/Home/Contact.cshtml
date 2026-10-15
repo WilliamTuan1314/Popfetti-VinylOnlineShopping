@@ -1,0 +1,30 @@
+﻿@{
+    ViewData["Title"] = "Contact Us";
+}
+<section class="collection-hero" style="min-height:200px; padding:3rem 2rem 4rem;">
+    <img class="collection-hero__bg" src="https://mondoshop.com/cdn/shop/collections/NewSite_Headers_0000_Music_1920x640_crop_center.progressive.jpg?v=1700095470" alt="Contact Us" />
+    <div class="collection-hero__overlay"></div>
+    <div class="collection-hero__content">
+        <span class="collection-hero__eyebrow">CUSTOMER SUPPORT</span>
+        <h1 class="collection-hero__title">Contact Us</h1>
+    </div>
+    <div class="rip-divider rip-divider--bottom"><svg viewBox="0 0 1408 44"><use href="#shape-rip"></use></svg></div>
+</section>
+<div class="mondo-container py-5" style="max-width:760px;">
+    <div class="p-4 bg-light border border-2 border-dark">
+        <h5 class="fw-black text-uppercase mb-3" style="font-weight:900;">Send A Message To Popfetti Support</h5>
+        <div class="mb-3">
+            <label class="form-label fw-bold small text-uppercase">Your Email</label>
+            <input type="email" class="form-control rounded-0 border-2 border-dark" placeholder="collector@example.com" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label fw-bold small text-uppercase">Order Number (Optional)</label>
+            <input type="text" class="form-control rounded-0 border-2 border-dark" placeholder="ORD-..." />
+        </div>
+        <div class="mb-3">
+            <label class="form-label fw-bold small text-uppercase">Message</label>
+            <textarea rows="4" class="form-control rounded-0 border-2 border-dark" placeholder="How can we help with your vinyl order?"></textarea>
+        </div>
+        <a asp-action="Index" class="btn-mondo-primary">Submit Inquiry</a>
+    </div>
+</div>

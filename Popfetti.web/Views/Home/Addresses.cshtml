@@ -1,0 +1,38 @@
+﻿@{
+    ViewData["Title"] = "Saved Shipping Addresses";
+}
+
+<section class="collection-hero" style="min-height:220px; padding:3rem 2rem 4rem;">
+    <img class="collection-hero__bg" src="https://mondoshop.com/cdn/shop/files/Record_Shop_Homepage-Hero_1920x1080_1_1920x640_crop_center.progressive.jpg?v=1619629172" alt="Addresses" />
+    <div class="collection-hero__overlay"></div>
+    <div class="collection-hero__content">
+        <span class="collection-hero__eyebrow">POPFETTI RECORD SHOP</span>
+        <h1 class="collection-hero__title">Shipping Addresses</h1>
+        <p class="collection-hero__subtitle">Manage your vinyl acoustic packaging delivery destinations</p>
+    </div>
+    <div class="rip-divider rip-divider--bottom">
+        <svg viewBox="0 0 1408 44" aria-hidden="true" focusable="false"><use href="#shape-rip" xlink:href="#shape-rip"></use></svg>
+    </div>
+</section>
+
+<div class="mondo-container py-5">
+    <div class="row g-4 justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="bg-white p-4 p-md-5 border border-2 border-dark" style="box-shadow:0 12px 35px rgba(0,0,0,0.06);">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h3 class="fw-black text-uppercase m-0" style="letter-spacing:0.04em;">Primary Address</h3>
+                    <span class="badge bg-dark rounded-0 px-3 py-2 text-uppercase">Default</span>
+                </div>
+                <hr class="border-dark opacity-100 mb-4" />
+                <div class="mb-2"><strong>Recipient:</strong> @(User.Identity?.Name?.Split('@')[0] ?? "Vinyl Collector")</div>
+                <div class="mb-2"><strong>Address Line:</strong> 221B Baker Street, Popfetti Vinyl Quarter</div>
+                <div class="mb-2"><strong>City & Postal:</strong> London, NW1 6XE, United Kingdom</div>
+                <div class="mb-4"><strong>Phone:</strong> +44 (0) 20 7946 0919</div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-outline-dark rounded-0 fw-bold px-3 py-2 small text-uppercase">Edit Address</button>
+                    <button class="btn btn-dark rounded-0 fw-bold px-3 py-2 small text-uppercase">+ Add New</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

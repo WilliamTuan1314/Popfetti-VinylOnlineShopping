@@ -1,0 +1,14 @@
+﻿@model (string CurrentPage, string? ActionName)
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb bg-transparent p-0 m-0 small text-uppercase fw-bold" style="letter-spacing:0.06em;">
+        <li class="breadcrumb-item">
+            <a asp-controller="Home" asp-action="Index" class="text-decoration-none text-muted">Home</a>
+        </li>
+        <li class="breadcrumb-item">
+            <a asp-controller="Admin" asp-action="Dashboard" class="text-decoration-none text-muted">Admin Center</a>
+        </li>
+        <li class="breadcrumb-item active text-danger" aria-current="page">
+            @Model.CurrentPage
+        </li>
+    </ol>
+</nav>

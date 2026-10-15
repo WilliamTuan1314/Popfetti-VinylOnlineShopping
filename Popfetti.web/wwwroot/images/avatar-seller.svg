@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+    <!-- Iconfont Standard Merchant / Seller Vector Avatar -->
+    <circle cx="512" cy="512" r="496" fill="#18181b" stroke="#f59e0b" stroke-width="32"/>
+    <circle cx="512" cy="512" r="432" fill="none" stroke="#27272a" stroke-width="10"/>
+    <!-- Head -->
+    <circle cx="512" cy="384" r="140" fill="#fef3c7"/>
+    <!-- Suit / Merchant Shoulders -->
+    <path d="M260 784c0-139.18 112.82-252 252-252s252 112.82 252 252v48H260v-48z" fill="#fef3c7"/>
+    <!-- Tie / Merchant Emblem -->
+    <polygon points="512,560 540,650 512,740 484,650" fill="#f59e0b"/>
+    <!-- Merchant Golden Star / Crown Emblem -->
+    <circle cx="512" cy="192" r="48" fill="#f59e0b"/>
+    <polygon points="512,160 522,185 548,185 527,201 535,225 512,210 489,225 497,201 476,185 502,185" fill="#18181b"/>
+</svg>

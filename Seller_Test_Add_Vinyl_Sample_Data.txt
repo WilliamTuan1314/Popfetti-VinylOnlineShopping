@@ -1,0 +1,337 @@
+====================================================================================================
+POPFETTI RECORD SHOP - SELLER CENTER TEST VINYL SAMPLE DATA
+====================================================================================================
+说明：
+本测试文档数据源自原版 Mondo 官方音乐库（排在数据库已有 200 条商品之外的 5 条全新真实黑胶唱片数据）。
+字段排版 1:1 严格对齐卖家中心【新增 / 编辑黑胶唱片】弹窗中的字段顺序与名称，测试人员可直接逐项复制粘贴使用。
+已彻底去代码化：
+- DETAIL IMAGE URLS 均为纯链接列表（每行一条链接，无任何 ["..."] JSON 格式符号）
+- BACKGROUND STORY & PRESSING NOTES 为纯英文自然段落（无任何 <meta>、<span>、<p> 等 HTML 标签）
+====================================================================================================
+
+
+####################################################################################################
+SAMPLE RECORD #1: Mission: Impossible - Fallout - Music From The Original Motion Picture 2XLP
+####################################################################################################
+
+ALBUM TITLE & SPEC:
+Mission: Impossible - Fallout - Music From The Original Motion Picture 2XLP
+
+PRICE (£ GBP):
+35.00
+
+STOCK QUANTITY:
+85
+
+ORIGIN / DISPATCH LOCATION:
+London, UK
+
+FORMAT SPECIFICATION:
+Studio Albums
+
+MUSIC GENRE:
+Soundtrack
+
+COMPOSER:
+Lorne Balfe
+
+RECORD LABEL:
+Mondo Music
+
+ORIGINAL IP / FRANCHISE:
+Mission: Impossible
+
+JACKET ARTIST / ILLUSTRATOR:
+Mo Shafeek
+
+SPECIAL EDITION CRAFT TAG:
+180g Plutonium Core & Classic Black Vinyl Edition
+
+INITIAL STATUS:
+Active
+
+PRIMARY COVER IMAGE URL:
+https://cdn.shopify.com/s/files/1/0558/2081/products/MI6_FC.jpg?v=1659911049
+
+PREVIEW AUDIO SLICE URL (MP3/WAV):
+https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3
+
+DETAIL IMAGE URLS:
+https://cdn.shopify.com/s/files/1/0558/2081/products/1--MI.jpg?v=1763574462
+https://cdn.shopify.com/s/files/1/0558/2081/products/5--MI.jpg?v=1763574462
+https://cdn.shopify.com/s/files/1/0558/2081/products/MI6_GATE.jpg?v=1763574474
+https://cdn.shopify.com/s/files/1/0558/2081/products/MI6_BC_2.jpg?v=1763780040
+https://cdn.shopify.com/s/files/1/0558/2081/files/MI_Fallout_Gate_ECO.jpg?v=1763780056
+https://cdn.shopify.com/s/files/1/0558/2081/files/MI_Fallout_Discs_ECO.jpg?v=1763780056
+
+BACKGROUND STORY & PRESSING NOTES:
+Music from the 6th installment in the Mission: Impossible series, Mission: Impossible: Fallout. Available in 180 gram "Plutonium Core" vinyl and 180 gram black vinyl.
+
+Features pulsing brass arrangements, aggressive percussion grooves, and the unforgettable theme by Lalo Schifrin reimagined for modern cinema. Mastered for vinyl at Abbey Road Studios and housed in a heavyweight gatefold sleeve.
+
+TRACKLIST (SIDE A / SIDE B):
+Side A: 01. A Storm is Coming (1:12) / 02. Fallout (2:47) / 03. We Are Free (1:58) / 04. Should You Choose to Accept... (2:36)
+Side B: 05. The Manifesto (1:45) / 06. Good Evening, Mr. Hunt (4:21) / 07. Change of Plan (5:47)
+Side C: 08. A Terrible Choice (2:55) / 09. Fallout Extended Suite (6:34) / 10. Cutting on Bono (3:23)
+Side D: 11. The Exchange (6:08) / 12. Stairs and Rooftops (6:00) / 13. Mission Accomplished (3:15)
+
+
+####################################################################################################
+SAMPLE RECORD #2: Better Call Saul - Vol 1 (10th Anniversary Edition) 2XLP (Experience Vinyl)
+####################################################################################################
+
+ALBUM TITLE & SPEC:
+Better Call Saul - Vol 1 (10th Anniversary Edition) 2XLP (Experience Vinyl)
+
+PRICE (£ GBP):
+42.00
+
+STOCK QUANTITY:
+60
+
+ORIGIN / DISPATCH LOCATION:
+London, UK
+
+FORMAT SPECIFICATION:
+Studio Albums
+
+MUSIC GENRE:
+Soundtrack
+
+COMPOSER:
+Dave Porter
+
+RECORD LABEL:
+Mondo Music
+
+ORIGINAL IP / FRANCHISE:
+Better Call Saul
+
+JACKET ARTIST / ILLUSTRATOR:
+Nolan Fleming
+
+SPECIAL EDITION CRAFT TAG:
+2x 140g Match Smoke Vinyl in Vertical Matchbook Gatefold
+
+INITIAL STATUS:
+Active
+
+PRIMARY COVER IMAGE URL:
+https://cdn.shopify.com/s/files/1/0558/2081/files/MONDO_SDCC_BCS_001_1.png?v=1752540175
+
+PREVIEW AUDIO SLICE URL (MP3/WAV):
+https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3
+
+DETAIL IMAGE URLS:
+https://cdn.shopify.com/s/files/1/0558/2081/files/MONDO_SDCC_BCS_002_1.png?v=1752540177
+https://cdn.shopify.com/s/files/1/0558/2081/files/MONDO_SDCC_BCS_003_1.png?v=1752540182
+https://cdn.shopify.com/s/files/1/0558/2081/files/MONDO_SDCC_BCS_004_1.png?v=1752540183
+https://cdn.shopify.com/s/files/1/0558/2081/files/MONDO_SDCC_BCS_005_1.png?v=1752540186
+https://cdn.shopify.com/s/files/1/0558/2081/files/MONDO_SDCC_BCS_006_1.png?v=1752540188
+
+BACKGROUND STORY & PRESSING NOTES:
+Mondo Music, in collaboration with Sony Pictures Television, is proud to present Better Call Saul - Vol 1 (10th Anniversary Edition) 2XLP, featuring the original score by Composer Dave Porter.
+
+Pressed on 2x 140 gram Match Smoke Vinyl, this double LP is housed in a vertical "matchbook" gatefold with comprehensive liner notes by Porter and Showrunner Peter Gould. Also includes an exclusive replica business card and vintage Albuquerque matchbook insert.
+
+TRACKLIST (SIDE A / SIDE B):
+Side A: 01. Better Call Saul Main Title Theme (Little Barrie) / 02. 3 O'Clock Ambush (Dave Porter) / 03. Coffee Cold (Galt MacDermot)
+Side B: 04. The Long Walk (Dave Porter) / 05. Boulevard of Broken Dreams / 06. Magic Flute Overture (Mozart)
+Side C: 07. Cinnabon Morning (Dave Porter) / 08. Kettlemans in the Woods / 09. Chuck's Lantern
+Side D: 10. Jimmy's Dilemma (Dave Porter) / 11. Winner Takes It All / 12. End Credits Noir Suite
+
+
+####################################################################################################
+SAMPLE RECORD #3: Josie and The Pussycats - Music from the Motion Picture LP + 7-Inch
+####################################################################################################
+
+ALBUM TITLE & SPEC:
+Josie and The Pussycats - Music from the Motion Picture LP + 7-Inch
+
+PRICE (£ GBP):
+45.00
+
+STOCK QUANTITY:
+40
+
+ORIGIN / DISPATCH LOCATION:
+London, UK
+
+FORMAT SPECIFICATION:
+EPs & Collectibles
+
+MUSIC GENRE:
+Rock
+
+COMPOSER:
+Josie and the Pussycats
+
+RECORD LABEL:
+Mondo Music
+
+ORIGINAL IP / FRANCHISE:
+Josie and The Pussycats
+
+JACKET ARTIST / ILLUSTRATOR:
+Mo Shafeek
+
+SPECIAL EDITION CRAFT TAG:
+Leopard Print Vinyl with Bonus DuJour 7-Inch Single
+
+INITIAL STATUS:
+Active
+
+PRIMARY COVER IMAGE URL:
+https://cdn.shopify.com/s/files/1/0558/2081/files/MONDO_JATPC_01.png?v=1764823525
+
+PREVIEW AUDIO SLICE URL (MP3/WAV):
+https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3
+
+DETAIL IMAGE URLS:
+https://cdn.shopify.com/s/files/1/0558/2081/files/MONDO_JATPC_03.png?v=1764823525
+https://cdn.shopify.com/s/files/1/0558/2081/files/MONDO_JATPC_04.png?v=1764823525
+https://cdn.shopify.com/s/files/1/0558/2081/files/MONDO_JATPC_02.png?v=1764823525
+https://cdn.shopify.com/s/files/1/0558/2081/files/MONDO_JATPC_05.png?v=1764823525
+https://cdn.shopify.com/s/files/1/0558/2081/files/MONDO_JATPC_06.png?v=1764823525
+
+BACKGROUND STORY & PRESSING NOTES:
+Mondo, in partnership with MegaRecords, is excited to present the greatest debut album by a band that technically doesn't actually exist.
+
+Josie and The Pussycats (Music from the Motion Picture) is a time machine back to the last days of rock and roll and boy bands from the TRL era of MTV. It's such an incredibly catchy album that it went Gold despite the film it soundtracked being widely considered a bomb. But despite all of that, Josie and the Pussycats is a cult classic in the truest definition.
+
+Reevaluated and reclaimed by an entire generation 20 years later, it's time to find out for yourself what DuJour really means, and swear on your Bus Pass that you'll give this album a spin. Includes a bonus 7-inch featuring DuJour chart-toppers.
+
+TRACKLIST (SIDE A / SIDE B):
+Side A: 01. 3 Small Words / 02. Pretend to Be Nice / 03. Spin Around / 04. You Don't See Me / 05. You're a Star
+Side B: 06. Shapeshifter / 07. I Wish You Well / 08. Real Wild Child / 09. Come On / 10. Money (That's What I Want)
+Side C (Bonus 7-Inch): 01. Backdoor Lover (DuJour) / 02. DuJour Around the World (DuJour)
+
+
+####################################################################################################
+SAMPLE RECORD #4: ParaNorman - Original Motion Picture Soundtrack 2XLP
+####################################################################################################
+
+ALBUM TITLE & SPEC:
+ParaNorman - Original Motion Picture Soundtrack 2XLP
+
+PRICE (£ GBP):
+45.00
+
+STOCK QUANTITY:
+55
+
+ORIGIN / DISPATCH LOCATION:
+London, UK
+
+FORMAT SPECIFICATION:
+Studio Albums
+
+MUSIC GENRE:
+Soundtrack
+
+COMPOSER:
+Jon Brion
+
+RECORD LABEL:
+Mondo Music
+
+ORIGINAL IP / FRANCHISE:
+ParaNorman
+
+JACKET ARTIST / ILLUSTRATOR:
+DKNG
+
+SPECIAL EDITION CRAFT TAG:
+Eerie Kindred Spirits Vinyl with Custom Die-Cut OBI Strip
+
+INITIAL STATUS:
+Active
+
+PRIMARY COVER IMAGE URL:
+https://cdn.shopify.com/s/files/1/0558/2081/files/Mondo_ParaNorman_002_1.png?v=1765037895
+
+PREVIEW AUDIO SLICE URL (MP3/WAV):
+https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3
+
+DETAIL IMAGE URLS:
+https://cdn.shopify.com/s/files/1/0558/2081/files/Mondo_ParaNorman_004_1.png?v=1765037895
+https://cdn.shopify.com/s/files/1/0558/2081/files/Mondo_ParaNorman_005_1.png?v=1765037895
+https://cdn.shopify.com/s/files/1/0558/2081/files/Mondo_ParaNorman_006_1.png?v=1765037895
+https://cdn.shopify.com/s/files/1/0558/2081/files/Mondo_ParaNorman_003_1.png?v=1765037895
+https://cdn.shopify.com/s/files/1/0558/2081/files/Mondo_ParaNorman_001_1.png?v=1765037895
+
+BACKGROUND STORY & PRESSING NOTES:
+Mondo Music, in association with Laika Studios, is proud to re-issue the Original Motion Picture Soundtrack to the Oscar-nominated animated film ParaNorman, featuring the award-winning score by composer Jon Brion.
+
+ParaNorman returns to the big screen in remastered 3D, and to celebrate we're rereleasing this fall classic on eerie 2XLP Kindred Spirits Vinyl with a custom die-cut OBI strip and heavyweight gatefold jacket designed by DKNG. Pressed on 180 gram audiophile vinyl.
+
+TRACKLIST (SIDE A / SIDE B):
+Side A: 01. Zombie Attack in the 80's / 02. Norman's Walk / 03. Alex Approach / 04. Trick or Treat / 05. Aggie's Story
+Side B: 06. The Witch's Curse / 07. Alvin's Big Day / 08. Goodbye Aggie / 09. Zombie Pyre
+Side C: 10. In the Van / 11. Aggie Fights / 12. Norman Remembers / 13. Reanimation
+Side D: 14. Resolution / 15. Season of the Witch (Donovan) / 16. End Credits Symphonic Suite
+
+
+####################################################################################################
+SAMPLE RECORD #5: Coraline Original Motion Picture Soundtrack 2XLP
+####################################################################################################
+
+ALBUM TITLE & SPEC:
+Coraline Original Motion Picture Soundtrack 2XLP
+
+PRICE (£ GBP):
+32.00
+
+STOCK QUANTITY:
+70
+
+ORIGIN / DISPATCH LOCATION:
+London, UK
+
+FORMAT SPECIFICATION:
+Studio Albums
+
+MUSIC GENRE:
+Soundtrack
+
+COMPOSER:
+Bruno Coulais
+
+RECORD LABEL:
+Mondo Music
+
+ORIGINAL IP / FRANCHISE:
+Coraline
+
+JACKET ARTIST / ILLUSTRATOR:
+Michael De Pippo
+
+SPECIAL EDITION CRAFT TAG:
+180g Deluxe Gatefold with Black & White Swirl Swatches
+
+INITIAL STATUS:
+Active
+
+PRIMARY COVER IMAGE URL:
+https://cdn.shopify.com/s/files/1/0558/2081/products/coraline.jpg?v=1649997011
+
+PREVIEW AUDIO SLICE URL (MP3/WAV):
+https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3
+
+DETAIL IMAGE URLS:
+https://cdn.shopify.com/s/files/1/0558/2081/products/MOND-018V---1.jpg?v=1649997030
+https://cdn.shopify.com/s/files/1/0558/2081/products/MOND-018V---2.jpg?v=1649997046
+https://cdn.shopify.com/s/files/1/0558/2081/products/MOND-018---1.jpg?v=1649997076
+https://cdn.shopify.com/s/files/1/0558/2081/products/CoralineOST_add1.jpeg?v=1649997078
+https://cdn.shopify.com/s/files/1/0558/2081/products/CoralineOST_add2.jpeg?v=1649997096
+
+BACKGROUND STORY & PRESSING NOTES:
+Original motion picture score by Bruno Coulais for Henry Selick's stop-motion masterpiece Coraline.
+
+Illustration and package design by Michael De Pippo. 2XLP in deluxe gatefold jacket pressed on 180 gram audiophile vinyl. Features evocative choral voices by The Children's Choir of Nice, blending haunting acoustic wonder with dark whimsical fairy tale melodies. Includes full-color inner sleeves and rare production sketches.
+
+TRACKLIST (SIDE A / SIDE B):
+Side A: 01. End Credits / 02. Dreaming / 03. Installation / 04. Wybie / 05. Exploration / 06. Other Father Song (They Might Be Giants)
+Side B: 07. The Supper / 08. Bobinsky / 09. Fantastic Garden / 10. Coraline Fly / 11. Trap Door
+Side C: 12. Ghost Children / 13. Dreams Are Dangerous / 14. Sirens of the Sea / 15. The Bag
+Side D: 16. In the Bed / 17. Spink and Forcible / 18. It Was Fantastic / 19. Reunion

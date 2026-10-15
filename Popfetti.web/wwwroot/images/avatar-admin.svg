@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+    <!-- Iconfont Standard Administrator Vector Avatar -->
+    <circle cx="512" cy="512" r="496" fill="#18181b" stroke="#ef4444" stroke-width="32"/>
+    <circle cx="512" cy="512" r="440" fill="none" stroke="#3f3f46" stroke-width="8"/>
+    <!-- Head -->
+    <circle cx="512" cy="384" r="140" fill="#ffffff"/>
+    <!-- Shoulders -->
+    <path d="M260 784c0-139.18 112.82-252 252-252s252 112.82 252 252v48H260v-48z" fill="#ffffff"/>
+    <!-- Administrator Shield Emblem on Chest -->
+    <path d="M512 550l50 25v50c0 45-50 75-50 75s-50-30-50-75v-50l50-25z" fill="#ef4444"/>
+    <polygon points="512,580 522,605 548,605 527,621 535,645 512,630 489,645 497,621 476,605 502,605" fill="#ffffff"/>
+</svg>

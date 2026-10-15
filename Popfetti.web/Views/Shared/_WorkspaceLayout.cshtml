@@ -1,0 +1,773 @@
+﻿@using Microsoft.AspNetCore.Identity
+@using Popfetti.DataAccess.Data
+@using Microsoft.EntityFrameworkCore
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+@inject ApplicationDbContext DbContext
+
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    bool isAdminArea = currentController.Equals("Admin", StringComparison.OrdinalIgnoreCase);
+    bool isSellerArea = currentController.Equals("Seller", StringComparison.OrdinalIgnoreCase);
+
+    string userDisplayName = "Staff";
+    string userAvatarUrl = "/images/avatar-seller.svg";
+    if (SignInManager.IsSignedIn(User))
+    {
+        var appUser = await UserManager.GetUserAsync(User);
+        if (appUser != null && !string.IsNullOrWhiteSpace(appUser.FirstName))
+        {
+            userDisplayName = appUser.FirstName;
+        }
+        else if (appUser != null && !string.IsNullOrWhiteSpace(appUser.FullName))
+        {
+            userDisplayName = appUser.FullName.Split(' ')[0];
+        }
+        else if (!string.IsNullOrWhiteSpace(User.Identity?.Name))
+        {
+            userDisplayName = User.Identity.Name.Split('@')[0];
+        }
+
+        if (!string.IsNullOrWhiteSpace(appUser?.AvatarUrl))
+        {
+            userAvatarUrl = appUser.AvatarUrl;
+        }
+        else if (User.IsInRole("Admin"))
+        {
+            userAvatarUrl = "/images/avatar-admin.svg";
+        }
+        else if (User.IsInRole("Seller"))
+        {
+            userAvatarUrl = "/images/avatar-seller.svg";
+        }
+        else
+        {
+            userAvatarUrl = "/images/avatar-buyer.svg";
+        }
+    }
+
+    // Dynamic badge counts for sidebar
+    int pendingAuditCount = 0;
+    int pendingShipmentCount = 0;
+    try
+    {
+        pendingAuditCount = await DbContext.MusicVinyls.CountAsync(v => v.AuditStatus == "Pending");
+        pendingShipmentCount = await DbContext.Orders.CountAsync(o => o.Status == "PendingShipment" || o.Status == "Paid");
+    }
+    catch { }
+
+    string currentModuleTitle = ViewData["ModuleTitle"]?.ToString() ?? currentAction;
+    if (string.Equals(currentAction, "Audit", StringComparison.OrdinalIgnoreCase) || string.Equals(currentAction, "ProductAudit", StringComparison.OrdinalIgnoreCase))
+    {
+        currentModuleTitle = "Product Approval Management";
+    }
+    else if (string.Equals(currentAction, "Orders", StringComparison.OrdinalIgnoreCase) || string.Equals(currentAction, "GlobalOrders", StringComparison.OrdinalIgnoreCase))
+    {
+        currentModuleTitle = "Global Orders Management";
+    }
+    else if (string.Equals(currentAction, "Users", StringComparison.OrdinalIgnoreCase) || string.Equals(currentAction, "UserManagement", StringComparison.OrdinalIgnoreCase))
+    {
+        currentModuleTitle = "User Management";
+    }
+    else if (string.Equals(currentAction, "Catalog", StringComparison.OrdinalIgnoreCase))
+    {
+        currentModuleTitle = "Vinyl Catalog Management";
+    }
+    else if (string.Equals(currentAction, "Fulfillment", StringComparison.OrdinalIgnoreCase))
+    {
+        currentModuleTitle = "Order Fulfillment Management";
+    }
+    else if (string.Equals(currentAction, "Dashboard", StringComparison.OrdinalIgnoreCase))
+    {
+        currentModuleTitle = "Dashboard";
+    }
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Popfetti Workspace</title>
+    <link rel="icon" type="image/png" href="~/images/popfetti-logo.png" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    
+    <!-- Apache ECharts 5 for Workspace Dashboards -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+
+    <style>
+        :root {
+            --ws-sidebar-width: 280px;
+            --ws-header-height: 70px;
+            --ws-bg: #f8f9fa;
+            --ws-card-bg: #ffffff;
+            --ws-dark: #191919;
+            --ws-dark-surface: #222222;
+            --ws-red: #d63021;
+            --ws-red-hover: #b52417;
+        }
+
+        body.workspace-body {
+            background-color: var(--ws-bg);
+            color: #212529;
+            font-family: 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 1. Top Identity Bar (Minimalist) */
+        .ws-identity-bar {
+            height: var(--ws-header-height);
+            background-color: var(--ws-dark);
+            border-bottom: 2px solid #2f2f2f;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 1.5rem;
+            position: sticky;
+            top: 0;
+            z-index: 1040;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+        }
+
+        /* User Identity Interaction Area on Left (Aligned with Sidebar) */
+        .ws-user-trigger {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.75rem;
+            cursor: pointer;
+            padding: 0.4rem 0.85rem;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            transition: all 0.2s ease;
+            user-select: none;
+            width: fit-content;
+        }
+        .ws-user-trigger:hover, .ws-user-trigger:focus {
+            background: rgba(255, 255, 255, 0.16);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+        .ws-user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--ws-red);
+            background: #fff;
+        }
+        .ws-user-name {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: #ffffff;
+            letter-spacing: 0.02em;
+        }
+        .ws-user-arrow {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.8rem;
+            transition: transform 0.2s ease;
+        }
+
+        /* Custom Workspace Dropdown */
+        .ws-user-dropdown-menu {
+            min-width: 240px;
+            background-color: #ffffff;
+            border: 2px solid var(--ws-dark);
+            border-radius: 8px;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.18);
+            padding: 0.6rem 0;
+            margin-top: 0.5rem;
+        }
+        .ws-dropdown-eyebrow {
+            padding: 0.4rem 1.25rem;
+            font-size: 0.75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #888888;
+            border-bottom: 1px solid #eeeeee;
+            margin-bottom: 0.35rem;
+        }
+        .ws-dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            padding: 0.6rem 1.25rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--ws-dark);
+            text-decoration: none;
+            transition: all 0.15s ease;
+        }
+        .ws-dropdown-item:hover {
+            background-color: #f7f7f7;
+            color: var(--ws-red);
+            padding-left: 1.45rem;
+        }
+        .ws-dropdown-item.active-role {
+            color: var(--ws-red);
+            font-weight: 800;
+        }
+
+        /* Right Top Bar Area */
+        .ws-top-info {
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+        }
+        .ws-role-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.3rem 0.8rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            background: var(--ws-red);
+            color: #ffffff;
+        }
+
+        /* 2. Workspace Body Container (Sidebar + Content) */
+        .ws-layout-wrapper {
+            display: flex;
+            flex: 1;
+            min-height: calc(100vh - var(--ws-header-height));
+        }
+
+        /* Left Vertical Sidebar */
+        .ws-sidebar {
+            width: var(--ws-sidebar-width);
+            background-color: var(--ws-dark-surface);
+            border-right: 2px solid #2f2f2f;
+            display: flex;
+            flex-direction: column;
+            padding: 1.75rem 1.25rem;
+            flex-shrink: 0;
+        }
+
+        /* Sidebar 1: Brand Identity Area */
+        .ws-brand-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            margin-bottom: 1.75rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .ws-brand-logo-img {
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            border: 3px solid var(--ws-red);
+            padding: 3px;
+            background: #ffffff;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+            margin-bottom: 0.75rem;
+            transition: transform 0.2s ease;
+        }
+        .ws-brand-logo-img:hover {
+            transform: scale(1.05) rotate(4deg);
+        }
+        .ws-brand-title {
+            color: #ffffff;
+            font-size: 1.15rem;
+            font-weight: 900;
+            letter-spacing: 0.06em;
+            line-height: 1.1;
+            margin: 0;
+            text-transform: uppercase;
+        }
+        .ws-brand-sub {
+            color: var(--ws-red);
+            font-size: 0.75rem;
+            font-weight: 800;
+            letter-spacing: 0.16em;
+            margin-top: 0.25rem;
+        }
+
+        /* Sidebar 2: Return to Storefront Button */
+        .ws-main-page-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            background: #ffffff;
+            color: var(--ws-dark);
+            font-weight: 800;
+            font-size: 0.88rem;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            text-decoration: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transition: all 0.2s ease;
+            margin-bottom: 2rem;
+            border: 2px solid #ffffff;
+        }
+        .ws-main-page-btn:hover {
+            background-color: var(--ws-red);
+            border-color: var(--ws-red);
+            color: #ffffff;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(214, 48, 33, 0.35);
+        }
+
+        /* Sidebar 3: Role-Specific Function Navigation */
+        .ws-nav-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+        .ws-nav-heading {
+            font-size: 0.72rem;
+            font-weight: 900;
+            color: #888888;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            padding: 0 0.5rem 0.6rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            margin-bottom: 0.6rem;
+        }
+        .ws-nav-link {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem 0.9rem;
+            border-radius: 6px;
+            color: #d1d5db;
+            text-decoration: none;
+            font-size: 0.88rem;
+            font-weight: 600;
+            transition: all 0.15s ease;
+            border-left: 3px solid transparent;
+        }
+        .ws-nav-link:hover {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.08);
+            border-left-color: rgba(255, 255, 255, 0.5);
+            padding-left: 1.1rem;
+        }
+        .ws-nav-link.active {
+            color: #ffffff;
+            background: rgba(214, 48, 33, 0.18);
+            border-left-color: var(--ws-red);
+            font-weight: 700;
+        }
+        .ws-nav-link i {
+            font-size: 1.05rem;
+            margin-right: 0.65rem;
+            color: #9ca3af;
+        }
+        .ws-nav-link.active i {
+            color: var(--ws-red);
+        }
+
+        .ws-badge {
+            background-color: var(--ws-red);
+            color: #ffffff;
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 0.2rem 0.55rem;
+            border-radius: 9999px;
+            min-width: 20px;
+            text-align: center;
+            box-shadow: 0 2px 6px rgba(214, 48, 33, 0.4);
+        }
+
+        /* 3. Right Main Content Area */
+        .ws-main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            background-color: var(--ws-bg);
+            padding: 1.75rem 2.25rem 3.5rem;
+        }
+
+        /* Breadcrumbs */
+        .ws-breadcrumb-wrap {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #666666;
+            margin-bottom: 1.25rem;
+        }
+        .ws-breadcrumb-wrap a {
+            color: #666666;
+            text-decoration: none;
+            transition: color 0.15s ease;
+        }
+        .ws-breadcrumb-wrap a:hover {
+            color: var(--ws-red);
+        }
+        .ws-breadcrumb-sep {
+            color: #aaaaaa;
+            font-size: 0.75rem;
+        }
+        .ws-breadcrumb-current {
+            color: var(--ws-dark);
+            font-weight: 800;
+        }
+
+        /* Dynamic Logistics Stepper Styles */
+        .logistics-stepper {
+            position: relative;
+            padding-left: 2rem;
+        }
+        .logistics-stepper::before {
+            content: '';
+            position: absolute;
+            top: 10px;
+            bottom: 20px;
+            left: 11px;
+            width: 2px;
+            background: #e5e7eb;
+            z-index: 1;
+        }
+        .stepper-node {
+            position: relative;
+            margin-bottom: 1.75rem;
+            z-index: 2;
+        }
+        .stepper-node:last-child {
+            margin-bottom: 0;
+        }
+        .stepper-dot {
+            position: absolute;
+            left: -2rem;
+            top: 2px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 3px solid #d1d5db;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+        .stepper-node.is-reached .stepper-dot {
+            border-color: var(--ws-red);
+            background: var(--ws-red);
+        }
+        .stepper-node.is-current .stepper-dot {
+            border-color: var(--ws-red);
+            background: var(--ws-red);
+            box-shadow: 0 0 0 5px rgba(214, 48, 33, 0.25);
+            animation: pulse-glow 2s infinite;
+        }
+        .stepper-node.is-future .stepper-dot {
+            border-style: dashed;
+            background: #f9fafb;
+            border-color: #9ca3af;
+        }
+        @@keyframes pulse-glow {
+            0% { box-shadow: 0 0 0 0 rgba(214, 48, 33, 0.5); }
+            70% { box-shadow: 0 0 0 10px rgba(214, 48, 33, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(214, 48, 33, 0); }
+        }
+        .stepper-node.is-reached::before {
+            content: '';
+            position: absolute;
+            left: calc(-2rem + 11px);
+            top: 24px;
+            bottom: -1.75rem;
+            width: 2px;
+            background: var(--ws-red);
+            z-index: 1;
+        }
+        .stepper-node:last-child::before {
+            display: none;
+        }
+    </style>
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="workspace-body">
+
+    <!-- 1. TOP IDENTITY BAR (Minimalist Status Bar) -->
+    <header class="ws-identity-bar">
+        <!-- Left: User Identity Interaction Area (Aligned with Sidebar) -->
+        <div class="dropdown">
+            <div class="ws-user-trigger" data-bs-toggle="dropdown" aria-expanded="false" role="button">
+                <img src="@userAvatarUrl" alt="@userDisplayName" class="ws-user-avatar" />
+                <span class="ws-user-name">@userDisplayName</span>
+                <i class="bi bi-chevron-down ws-user-arrow"></i>
+            </div>
+            <ul class="dropdown-menu ws-user-dropdown-menu">
+                <li class="ws-dropdown-eyebrow">Signed in as @userDisplayName</li>
+                <li>
+                    <a class="ws-dropdown-item" asp-controller="Account" asp-action="Profile">
+                        <i class="bi bi-person-circle"></i> Profile
+                    </a>
+                </li>
+                <li>
+                    <a class="ws-dropdown-item" asp-controller="Account" asp-action="MyOrders">
+                        <i class="bi bi-bag-check"></i> My Orders
+                    </a>
+                </li>
+                @if (User.IsInRole("Seller"))
+                {
+                    <li>
+                        <a class="ws-dropdown-item @(isSellerArea ? "active-role" : "")" asp-controller="Seller" asp-action="Dashboard">
+                            <i class="bi bi-shop"></i> <strong>Seller Center</strong>
+                        </a>
+                    </li>
+                }
+                @if (User.IsInRole("Admin"))
+                {
+                    <li>
+                        <a class="ws-dropdown-item @(isAdminArea ? "active-role" : "")" asp-controller="Admin" asp-action="Dashboard">
+                            <i class="bi bi-shield-lock"></i> <strong>Admin Center</strong>
+                        </a>
+                    </li>
+                }
+                <li>
+                    <a class="ws-dropdown-item" asp-controller="Account" asp-action="Addresses">
+                        <i class="bi bi-geo-alt"></i> Addresses
+                    </a>
+                </li>
+                <li><hr class="dropdown-divider my-2"></li>
+                <li>
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="m-0 p-0">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="ws-dropdown-item text-danger w-100 border-0 bg-transparent text-start fw-bold" style="cursor:pointer;">
+                            <i class="bi bi-box-arrow-right"></i> Logout
+                        </button>
+                    </form>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Right: Environment / Role Status -->
+        <div class="ws-top-info">
+            <span class="ws-role-pill">
+                @if (isAdminArea)
+                {
+                    <i class="bi bi-shield-shaded me-1"></i><span>System Administrator</span>
+                }
+                else
+                {
+                    <i class="bi bi-vinyl me-1"></i><span>Vinyl Seller Workspace</span>
+                }
+            </span>
+        </div>
+    </header>
+
+    <!-- 2. WORKSPACE BODY: SIDEBAR + RIGHT WORKSPACE -->
+    <div class="ws-layout-wrapper">
+        <!-- Left Vertical Sidebar -->
+        <aside class="ws-sidebar">
+            <!-- 1. Brand Identity Area -->
+            <div class="ws-brand-area">
+                <img src="~/images/popfetti-logo.png" alt="Popfetti Logo" class="ws-brand-logo-img" />
+                <h2 class="ws-brand-title">POPFETTI</h2>
+                <span class="ws-brand-sub">RECORD SHOP</span>
+            </div>
+
+            <!-- 2. Return to Storefront Button -->
+            <a asp-controller="Home" asp-action="Index" class="ws-main-page-btn" title="Back to Public Record Store">
+                <i class="bi bi-house-door-fill text-danger fs-5"></i>
+                <span>Main Page</span>
+            </a>
+
+            <!-- 3. Role-Specific Function Navigation Area -->
+            @if (isAdminArea)
+            {
+                <nav class="ws-nav-group" aria-label="Admin Navigation">
+                    <div class="ws-nav-heading">GOVERNANCE COMMAND CENTERS</div>
+
+                    <a class="ws-nav-link @(currentAction == "Dashboard" ? "active" : "")"
+                       asp-controller="Admin" asp-action="Dashboard">
+                        <span><i class="bi bi-speedometer2"></i>Dashboard</span>
+                    </a>
+
+                    <a class="ws-nav-link @(currentAction == "Audit" || currentAction == "ProductAudit" ? "active" : "")"
+                       asp-controller="Admin" asp-action="Audit">
+                        <span><i class="bi bi-patch-check"></i>Product Approval Management</span>
+                        @if (pendingAuditCount > 0)
+                        {
+                            <span class="ws-badge">@pendingAuditCount</span>
+                        }
+                    </a>
+
+                    <a class="ws-nav-link @(currentAction == "Orders" || currentAction == "GlobalOrders" ? "active" : "")"
+                       asp-controller="Admin" asp-action="Orders">
+                        <span><i class="bi bi-box-seam"></i>Global Orders Management</span>
+                    </a>
+
+                    <a class="ws-nav-link @(currentAction == "Users" || currentAction == "UserManagement" ? "active" : "")"
+                       asp-controller="Admin" asp-action="Users">
+                        <span><i class="bi bi-people"></i>User Management</span>
+                    </a>
+                </nav>
+            }
+            else
+            {
+                <nav class="ws-nav-group" aria-label="Seller Navigation">
+                    <div class="ws-nav-heading">SELLER WORKSPACE</div>
+
+                    <a class="ws-nav-link @(currentAction == "Dashboard" ? "active" : "")"
+                       asp-controller="Seller" asp-action="Dashboard">
+                        <span><i class="bi bi-speedometer2"></i>Dashboard</span>
+                    </a>
+
+                    <a class="ws-nav-link @(currentAction == "Catalog" ? "active" : "")"
+                       asp-controller="Seller" asp-action="Catalog">
+                        <span><i class="bi bi-disc"></i>Vinyl Catalog Management</span>
+                    </a>
+
+                    <a class="ws-nav-link @(currentAction == "Fulfillment" ? "active" : "")"
+                       asp-controller="Seller" asp-action="Fulfillment">
+                        <span><i class="bi bi-truck"></i>Order Fulfillment Management</span>
+                        @if (pendingShipmentCount > 0)
+                        {
+                            <span class="ws-badge">@pendingShipmentCount</span>
+                        }
+                    </a>
+                </nav>
+            }
+        </aside>
+
+        <!-- Right Workspace & Breadcrumbs -->
+        <main class="ws-main-content" role="main">
+            <!-- Global Breadcrumbs -->
+            <div class="ws-breadcrumb-wrap">
+                <a asp-controller="Home" asp-action="Index"><i class="bi bi-house me-1"></i>Home</a>
+                <span class="ws-breadcrumb-sep">&gt;</span>
+                @if (isAdminArea)
+                {
+                    <a asp-controller="Admin" asp-action="Dashboard">Admin Center</a>
+                }
+                else
+                {
+                    <a asp-controller="Seller" asp-action="Dashboard">Seller Center</a>
+                }
+                <span class="ws-breadcrumb-sep">&gt;</span>
+                <span class="ws-breadcrumb-current">@currentModuleTitle</span>
+            </div>
+
+            <!-- Page Body -->
+            @RenderBody()
+        </main>
+    </div>
+
+    <!-- Universal Track Parcel Modal -->
+    <div class="modal fade" id="trackParcelModal" tabindex="-1" aria-labelledby="trackParcelModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content rounded-0 border-2 border-dark" style="box-shadow: 0 16px 48px rgba(0,0,0,0.25);">
+                <div class="modal-header bg-dark text-white rounded-0 px-4 py-3">
+                    <h5 class="modal-title fw-black text-uppercase d-flex align-items-center gap-2" id="trackParcelModalLabel">
+                        <i class="bi bi-truck text-danger fs-4"></i> Live Acoustic Parcel Tracking
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <!-- Top Summary Bar -->
+                    <div class="p-3 bg-light border border-2 border-dark mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                        <div>
+                            <div class="small text-muted text-uppercase fw-bold">Carrier &amp; Tracking</div>
+                            <div class="fs-6 fw-bold text-dark mt-1">
+                                <span id="modalCarrierName" class="badge bg-dark rounded-0 px-2 py-1 text-uppercase me-2">Carrier</span>
+                                <span id="modalTrackingNumber" class="font-monospace fw-bold">N/A</span>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" class="btn btn-outline-dark rounded-0 btn-sm fw-bold" id="copyTrackingBtn" onclick="copyTrackingToClipboard()">
+                                <i class="bi bi-clipboard me-1"></i><span id="copyBtnText">Copy</span>
+                            </button>
+                            <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-danger rounded-0 btn-sm fw-bold text-white" id="officialTrackingBtn">
+                                Official Tracking <i class="bi bi-box-arrow-up-right ms-1"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Destination & Origin Pill -->
+                    <div class="d-flex flex-wrap justify-content-between text-muted small mb-4 pb-2 border-bottom">
+                        <div><strong>Dispatch Hub:</strong> <span id="modalOrigin">London, UK</span></div>
+                        <div><strong>Destination:</strong> <span id="modalDestination">UK</span></div>
+                    </div>
+
+                    <!-- Dynamic Stepper Timeline -->
+                    <div class="logistics-stepper" id="modalStepperContainer">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+                <div class="modal-footer bg-light rounded-0 px-4 py-2">
+                    <button type="button" class="btn btn-dark rounded-0 px-4 fw-bold" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await Html.PartialAsync("_CustomConfirmModal")
+    <script>
+        // Track parcel helper function
+        function openTrackingModal(orderId) {
+            const modalEl = document.getElementById('trackParcelModal');
+            const bsModal = new bootstrap.Modal(modalEl);
+            const container = document.getElementById('modalStepperContainer');
+            container.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-danger" role="status"></div><div class="mt-2 text-muted small">Loading tracking timeline...</div></div>';
+            bsModal.show();
+
+            fetch(`/Account/GetOrderTracking?orderId=${orderId}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.success) {
+                        container.innerHTML = `<div class="alert alert-warning rounded-0">${data.message || 'Tracking information not available.'}</div>`;
+                        return;
+                    }
+                    const t = data.tracking;
+                    document.getElementById('modalCarrierName').innerText = t.carrier || 'Carrier';
+                    document.getElementById('modalTrackingNumber').innerText = t.trackingNumber || 'Pending';
+                    document.getElementById('modalOrigin').innerText = t.originLocation || 'London, UK';
+                    document.getElementById('modalDestination').innerText = `${t.destinationCity || ''} ${t.destinationPostalCode || ''} (${t.recipientName || ''})`.trim();
+                    document.getElementById('officialTrackingBtn').href = t.officialTrackingUrl || `https://t.17track.net/en#nums=${t.trackingNumber}`;
+
+                    let html = '';
+                    t.nodes.forEach(node => {
+                        const statusClass = node.isCurrentActive ? 'is-current is-reached' : (node.isReached ? 'is-reached' : 'is-future');
+                        const icon = node.isReached ? '<i class="bi bi-check text-white" style="font-size:14px;"></i>' : '';
+                        html += `
+                            <div class="stepper-node ${statusClass}">
+                                <div class="stepper-dot">${icon}</div>
+                                <div class="d-flex justify-content-between align-items-baseline mb-1">
+                                    <h6 class="fw-bold mb-0 text-dark ${node.isCurrentActive ? 'text-danger' : ''}">${node.title}</h6>
+                                    <span class="small text-muted font-monospace">${node.formattedTime || ''}</span>
+                                </div>
+                                <p class="text-muted small mb-0">${node.description}</p>
+                            </div>
+                        `;
+                    });
+                    container.innerHTML = html;
+                })
+                .catch(err => {
+                    container.innerHTML = '<div class="alert alert-danger rounded-0">Failed to load tracking data.</div>';
+                });
+        }
+
+        function copyTrackingToClipboard() {
+            const num = document.getElementById('modalTrackingNumber').innerText;
+            if (!num || num === 'N/A' || num === 'Pending') return;
+            navigator.clipboard.writeText(num).then(() => {
+                const btnText = document.getElementById('copyBtnText');
+                btnText.innerText = 'Copied!';
+                setTimeout(() => btnText.innerText = 'Copy', 2000);
+            });
+        }
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+    <!-- Iconfont Standard Universal User Vector Avatar -->
+    <circle cx="512" cy="512" r="496" fill="#18181b" stroke="#d63021" stroke-width="28"/>
+    <!-- Head -->
+    <circle cx="512" cy="384" r="144" fill="#ffffff"/>
+    <!-- Shoulders -->
+    <path d="M256 784c0-141.38 114.62-256 256-256s256 114.62 256 256v48H256v-48z" fill="#ffffff"/>
+</svg>

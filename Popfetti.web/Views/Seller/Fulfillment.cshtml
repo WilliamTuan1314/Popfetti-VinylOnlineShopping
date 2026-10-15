@@ -1,0 +1,375 @@
+@model Popfetti.Models.ViewModels.SellerFulfillmentVM
+@{
+    Layout = "_WorkspaceLayout";
+    ViewData["Title"] = "Order Fulfillment Management";
+    ViewData["ModuleTitle"] = "Order Fulfillment Management";
+}
+
+<div class="w-100">
+    <div id="fulfillmentAlertBox" class="alert d-none rounded-0 border-2 border-dark mb-4 fw-bold"></div>
+
+    <!-- Filter & Search Controls -->
+    <div class="bg-white p-4 border border-2 border-dark mb-4" style="box-shadow:0 8px 24px rgba(0,0,0,0.04);">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3 pb-3 border-bottom">
+            <div>
+                <h4 class="fw-black text-uppercase m-0">Merchant Order Fulfillment</h4>
+                <div class="text-muted small">Verify acoustic packaging, assign UK carriers, and dispatch collector shipments</div>
+            </div>
+            <!-- Quick Filter Tabs -->
+            <div class="btn-group rounded-0" role="group">
+                <a asp-action="Fulfillment" asp-route-status="All" class="btn btn-sm @(Model.StatusFilter == "All" ? "btn-dark" : "btn-outline-dark") rounded-0 fw-bold px-3">All</a>
+                <a asp-action="Fulfillment" asp-route-status="PendingShipment" class="btn btn-sm @(Model.StatusFilter == "PendingShipment" ? "btn-warning text-dark fw-black" : "btn-outline-dark") rounded-0 fw-bold px-3">
+                    Awaiting Dispatch
+                </a>
+                <a asp-action="Fulfillment" asp-route-status="Shipped" class="btn btn-sm @(Model.StatusFilter == "Shipped" ? "btn-dark" : "btn-outline-dark") rounded-0 fw-bold px-3">Shipped</a>
+                <a asp-action="Fulfillment" asp-route-status="Completed" class="btn btn-sm @(Model.StatusFilter == "Completed" ? "btn-dark" : "btn-outline-dark") rounded-0 fw-bold px-3">Completed</a>
+            </div>
+        </div>
+
+        <form method="get" asp-action="Fulfillment" class="row g-3 align-items-end">
+            <input type="hidden" name="status" value="@Model.StatusFilter" />
+            <div class="col-12 col-md-8">
+                <label class="form-label fw-bold small text-uppercase">Order Search</label>
+                <input type="text" name="q" value="@Model.SearchTerm" class="form-control rounded-0 border-2 border-dark" placeholder="Order No, customer email, recipient name, tracking..." />
+            </div>
+            <div class="col-12 col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-dark rounded-0 fw-bold w-100 text-uppercase">Search Orders</button>
+                <a asp-action="Fulfillment" class="btn btn-outline-secondary rounded-0 fw-bold text-uppercase">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Orders Table -->
+    <div class="bg-white border border-2 border-dark mb-4" style="box-shadow:0 8px 24px rgba(0,0,0,0.04);">
+        <div class="d-flex justify-content-between align-items-center p-3 border-bottom border-dark bg-light">
+            <h5 class="fw-black text-uppercase m-0">Merchant Fulfillment Orders</h5>
+            <span class="badge bg-dark rounded-0 px-3 py-2 text-uppercase fw-bold">Total: @Model.TotalOrders orders</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-dark text-uppercase small">
+                    <tr>
+                        <th>Order Details</th>
+                        <th>Buyer &amp; Shipping Destination</th>
+                        <th>Sold Items Snapshot</th>
+                        <th>Total Amount</th>
+                        <th>Fulfillment Status</th>
+                        <th class="text-end" style="min-width:160px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Orders.Any())
+                    {
+                        @foreach (var order in Model.Orders)
+                        {
+                            bool isPending = order.Status == "PendingShipment" || order.Status == "Paid";
+                            <tr id="order-row-@order.Id">
+                                <td>
+                                    <div class="fw-black text-dark font-monospace">@order.OrderNo</div>
+                                    <div class="small text-muted">@order.CreatedAt.ToString("MMM dd, yyyy HH:mm")</div>
+                                </td>
+                                <td class="small">
+                                    <div class="fw-bold">@order.ReceiverName</div>
+                                    <div class="text-muted"><i class="bi bi-telephone me-1"></i>@order.ReceiverPhone</div>
+                                    <div class="text-muted text-break" style="max-width:240px;">
+                                        <i class="bi bi-geo-alt me-1"></i>@order.ReceiverAddress
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="d-flex flex-column gap-1" style="max-width: 280px;">
+                                        @foreach (var it in order.OrderItems)
+                                        {
+                                            <div class="d-flex align-items-center gap-2 small">
+                                                <img src="@(string.IsNullOrEmpty(it.ImageSnapshot) ? "/images/popfetti-logo.png" : it.ImageSnapshot)"
+                                                     class="border border-1 border-dark object-fit-cover" style="width:28px; height:28px;" />
+                                                <div class="text-truncate">@it.TitleSnapshot &times; <strong>@it.Quantity</strong></div>
+                                                <div class="ms-auto fw-bold" style="color:var(--mondo-red);">&pound;@it.Subtotal.ToString("0.00")</div>
+                                            </div>
+                                        }
+                                    </div>
+                                </td>
+                                <td class="fw-black" style="color:var(--mondo-red); font-size:1.1rem;">
+                                    &pound;@order.TotalAmount.ToString("0.00")
+                                </td>
+                                <td>
+                                    @if (isPending)
+                                    {
+                                        <span class="badge bg-warning text-dark rounded-0 px-2 py-1 text-uppercase fw-bold">
+                                            Awaiting Dispatch
+                                        </span>
+                                    }
+                                    else if (order.Status == "Shipped")
+                                    {
+                                        <div>
+                                            <span class="badge bg-primary rounded-0 px-2 py-1 text-uppercase fw-bold">Shipped</span>
+                                            <div class="small font-monospace text-muted mt-1" style="font-size:11px;">
+                                                @order.Carrier: @order.TrackingNumber
+                                            </div>
+                                        </div>
+                                    }
+                                    else if (order.Status == "Completed")
+                                    {
+                                        <span class="badge bg-success rounded-0 px-2 py-1 text-uppercase fw-bold">Completed</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary rounded-0 px-2 py-1 text-uppercase fw-bold">@order.Status</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-inline-flex gap-1">
+                                        @if (isPending)
+                                        {
+                                            <button type="button" class="btn btn-sm btn-danger rounded-0 fw-bold px-3"
+                                                    onclick="openDispatchModal(@order.Id, '@order.OrderNo', '@order.ReceiverName')">
+                                                <i class="bi bi-box-seam me-1"></i>Dispatch
+                                            </button>
+                                        }
+                                        @if (order.Status == "Shipped" || order.Status == "Completed")
+                                        {
+                                            <button type="button" class="btn btn-sm btn-outline-dark rounded-0 fw-bold" onclick="openTrackingModal(@order.Id)">
+                                                <i class="bi bi-truck me-1"></i>Track Parcel
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                <i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i>
+                                No merchant fulfillment orders found.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Pagination (Always visible) -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-3 border-top border-dark">
+        <div class="small text-muted fw-bold">
+            @if (Model.TotalOrders > 0)
+            {
+                <span>Showing @(((Model.PageIndex - 1) * Model.PageSize) + 1) to @(Math.Min(Model.PageIndex * Model.PageSize, Model.TotalOrders)) of @Model.TotalOrders orders</span>
+            }
+            else
+            {
+                <span>Showing 0 to 0 of 0 orders</span>
+            }
+        </div>
+        <nav aria-label="Seller Fulfillment Pagination">
+            <ul class="pagination pagination-sm m-0">
+                <li class="page-item @(Model.PageIndex <= 1 ? "disabled" : "")">
+                    <a class="page-link rounded-0 border-dark text-dark"
+                       asp-action="Fulfillment"
+                       asp-route-page="@(Model.PageIndex - 1)"
+                       asp-route-pageSize="@Model.PageSize"
+                       asp-route-q="@Model.SearchTerm"
+                       asp-route-status="@Model.StatusFilter">&laquo; Prev</a>
+                </li>
+                @for (int p = 1; p <= Math.Max(1, Model.TotalPages); p++)
+                {
+                    <li class="page-item @(p == Model.PageIndex ? "active" : "")">
+                        <a class="page-link rounded-0 border-dark text-dark @(p == Model.PageIndex ? "bg-dark text-white fw-bold" : "")"
+                           asp-action="Fulfillment"
+                           asp-route-page="@p"
+                           asp-route-pageSize="@Model.PageSize"
+                           asp-route-q="@Model.SearchTerm"
+                           asp-route-status="@Model.StatusFilter">@p</a>
+                    </li>
+                }
+                <li class="page-item @(Model.PageIndex >= Model.TotalPages ? "disabled" : "")">
+                    <a class="page-link rounded-0 border-dark text-dark"
+                       asp-action="Fulfillment"
+                       asp-route-page="@(Model.PageIndex + 1)"
+                       asp-route-pageSize="@Model.PageSize"
+                       asp-route-q="@Model.SearchTerm"
+                       asp-route-status="@Model.StatusFilter">Next &raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</div>
+
+<!-- =========================================================================
+     MODAL: DISPATCH ORDER (CARRIER + TRACKING NUMBER)
+     ========================================================================= -->
+<div class="modal fade" id="dispatchModal" tabindex="-1" aria-labelledby="dispatchModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-0 border-2 border-dark" style="box-shadow: 0 16px 48px rgba(0,0,0,0.25);">
+            <div class="modal-header bg-dark text-white rounded-0 px-4 py-3">
+                <h5 class="modal-title fw-black text-uppercase d-flex align-items-center gap-2" id="dispatchModalLabel">
+                    <i class="bi bi-box-seam text-danger fs-4"></i> Dispatch Parcel
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="dispatchForm" onsubmit="submitDispatchForm(event)">
+                <div class="modal-body p-4">
+                    <input type="hidden" id="dispatchOrderId" name="OrderId" />
+
+                    <div class="p-3 bg-light border border-2 border-dark mb-3">
+                        <div class="small text-muted text-uppercase fw-bold">Order Number</div>
+                        <div class="fs-6 fw-bold font-monospace text-dark" id="dispatchOrderNoText">ORD-XXXX</div>
+                        <div class="small text-muted mt-1">Recipient: <strong id="dispatchReceiverText">Collector</strong></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase">Courier Carrier <span class="text-danger">*</span></label>
+                        <select id="dispatchCarrier" name="Carrier" required class="form-select rounded-0 border-2 border-dark">
+                            <option value="">-- Select UK &amp; International Carrier --</option>
+                            <option value="Royal Mail" selected>Royal Mail (Tracked 24/48)</option>
+                            <option value="DPD UK">DPD UK</option>
+                            <option value="Evri">Evri (Hermes UK)</option>
+                            <option value="DHL Express">DHL Express</option>
+                            <option value="Parcelforce">Parcelforce Worldwide</option>
+                            <option value="FedEx">FedEx International</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase">Tracking Number (Waybill) <span class="text-danger">*</span></label>
+                        <input type="text" id="dispatchTrackingNumber" name="TrackingNumber" required class="form-control rounded-0 border-2 border-dark font-monospace" placeholder="e.g. GB293847294829UK" />
+                        <div class="form-text small">Buyer will receive automatic tracking updates and delivery notifications.</div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light rounded-0 px-4 py-3 d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary rounded-0 fw-bold px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger rounded-0 fw-bold px-4 text-uppercase" id="dispatchSubmitBtn">
+                        Confirm &amp; Dispatch
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@Html.AntiForgeryToken()
+
+@section Scripts {
+<script>
+    const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+    const token = tokenInput ? tokenInput.value : "";
+    const alertBox = document.getElementById("fulfillmentAlertBox");
+    const dispatchModalEl = document.getElementById('dispatchModal');
+
+    function getDispatchModal() {
+        return bootstrap.Modal.getInstance(dispatchModalEl) || new bootstrap.Modal(dispatchModalEl);
+    }
+
+    function showAlert(msg, isSuccess) {
+        if (!alertBox) return;
+        alertBox.className = `alert rounded-0 border-2 border-dark mb-4 fw-bold ${isSuccess ? "alert-success" : "alert-danger"}`;
+        alertBox.innerText = msg;
+        alertBox.classList.remove("d-none");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        if (window.autoDismissBannerAlert) {
+            window.autoDismissBannerAlert(alertBox, 1800);
+        }
+    }
+
+    function openDispatchModal(orderId, orderNo, receiver) {
+        document.getElementById('dispatchOrderId').value = orderId;
+        document.getElementById('dispatchOrderNoText').innerText = orderNo;
+        document.getElementById('dispatchReceiverText').innerText = receiver;
+        // Generate sensible mock UK tracking number for merchant convenience
+        document.getElementById('dispatchTrackingNumber').value = 'GB' + Math.floor(1000000000 + Math.random() * 9000000000) + 'UK';
+        getDispatchModal().show();
+    }
+
+    async function submitDispatchForm(e) {
+        e.preventDefault();
+        const form = document.getElementById('dispatchForm');
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+
+        const btn = document.getElementById('dispatchSubmitBtn');
+        if (btn.disabled) return;
+
+        btn.disabled = true;
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>DISPATCHING...';
+
+        const formData = new FormData(form);
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 10000); // 10-second timeout
+
+        try {
+            const res = await fetch('/Seller/DispatchOrder', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'RequestVerificationToken': token,
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                signal: controller.signal
+            });
+
+            clearTimeout(timeoutId);
+
+            if (!res.ok) {
+                throw new Error(`HTTP ${res.status}`);
+            }
+
+            const data = await res.json();
+
+            if (data.success) {
+                // Safely hide dispatch modal
+                const modal = getDispatchModal();
+                if (modal) {
+                    modal.hide();
+                }
+                // Cleanup lingering backdrops if any
+                setTimeout(() => {
+                    document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+                    document.body.classList.remove('modal-open');
+                    document.body.style.removeProperty('padding-right');
+                }, 200);
+
+                // Auto-dismissing success modal for 1.5 seconds then reload
+                if (window.showAlertModal) {
+                    await window.showAlertModal(
+                        data.message || "Order dispatched successfully!",
+                        "Dispatch Successful",
+                        "bi bi-check-circle-fill text-success",
+                        1500
+                    );
+                } else {
+                    showAlert(data.message, true);
+                    await new Promise(r => setTimeout(r, 1500));
+                }
+                location.reload();
+            } else {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+                if (window.showAlertModal) {
+                    window.showAlertModal(data.message || "Failed to dispatch order.", "Dispatch Failed", "bi bi-exclamation-octagon-fill text-danger", 2000);
+                } else {
+                    showAlert(data.message, false);
+                }
+            }
+        } catch (err) {
+            clearTimeout(timeoutId);
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+
+            const isTimeout = err.name === 'AbortError';
+            const msg = isTimeout 
+                ? "The dispatch request timed out. Please refresh the page to verify if the parcel status has updated." 
+                : "A network error occurred during order dispatch. Please check your connection and try again.";
+            
+            if (window.showAlertModal) {
+                window.showAlertModal(msg, isTimeout ? "Request Timeout" : "Network Error", isTimeout ? "bi bi-clock-history text-warning" : "bi bi-wifi-off text-danger", 2500);
+            } else {
+                showAlert(msg, false);
+            }
+        }
+    }
+</script>
+}

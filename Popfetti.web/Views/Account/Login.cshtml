@@ -1,0 +1,108 @@
+@model Popfetti.Models.ViewModels.LoginViewModel
+@{
+    ViewData["Title"] = "Collector Login";
+}
+
+<!-- 1. Abstract Poster Hero Header -->
+<section class="collection-hero" style="min-height:220px; padding:3rem 2rem 4rem;">
+    <img class="collection-hero__bg" src="https://mondoshop.com/cdn/shop/files/Record_Shop_Homepage-Hero_1920x1080_1_1920x640_crop_center.progressive.jpg?v=1619629172" alt="Popfetti Record Shop Collector Login" />
+    <div class="collection-hero__overlay"></div>
+    <div class="collection-hero__content">
+        <span class="collection-hero__eyebrow">POPFETTI RECORD SHOP</span>
+        <h1 class="collection-hero__title">Collector Login</h1>
+        <p class="collection-hero__subtitle">Welcome to Popfetti Record Online Shop</p>
+    </div>
+    <div class="rip-divider rip-divider--bottom">
+        <svg viewBox="0 0 1408 44" aria-hidden="true" focusable="false">
+            <use href="#shape-rip" xlink:href="#shape-rip"></use>
+        </svg>
+    </div>
+</section>
+
+<!-- 2. Standalone Login Container -->
+<div class="mondo-container py-5" style="max-width:560px;">
+    <div class="bg-white p-4 p-md-5 border border-2 border-dark" style="box-shadow:0 12px 35px rgba(0,0,0,0.06);">
+        <h2 class="fw-black text-uppercase mb-2 text-center" style="font-weight:900; letter-spacing:0.04em;">Sign In To Your Crate</h2>
+        <p class="text-muted text-center small mb-4">Access your vinyl collection, pre-orders, and saved favorites.</p>
+
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success border-2 border-dark rounded-0 mb-4 p-3 small">
+                <strong>✔ Success:</strong> @TempData["SuccessMessage"]
+            </div>
+        }
+
+        <form id="loginForm" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" novalidate>
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly" class="text-danger small mb-3 p-2 bg-light border border-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label fw-bold text-uppercase small" style="letter-spacing:0.05em;">Email Address</label>
+                <input asp-for="Email" id="loginEmail" class="form-control rounded-0 border-2 border-dark p-2" placeholder="name@example.com" autofocus autocomplete="username" />
+                <span asp-validation-for="Email" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <label asp-for="Password" class="form-label fw-bold text-uppercase small" style="letter-spacing:0.05em;">Password</label>
+                </div>
+                <input asp-for="Password" id="loginPassword" class="form-control rounded-0 border-2 border-dark p-2" placeholder="Enter your password" autocomplete="current-password" />
+                <span asp-validation-for="Password" class="text-danger small"></span>
+                <div id="loginPasswordError" class="text-danger small fw-semibold mt-1" style="display:none;"></div>
+            </div>
+
+            <div class="mb-4 form-check">
+                <input asp-for="RememberMe" class="form-check-input rounded-0 border-2 border-dark" />
+                <label asp-for="RememberMe" class="form-check-label small user-select-none">Remember this device</label>
+            </div>
+
+            <button type="submit" class="btn-mondo-primary w-100 py-3 text-uppercase fw-black" style="font-size:0.95rem; letter-spacing:0.08em;">
+                SIGN IN
+            </button>
+
+            <!-- Footer registration and forgot password links -->
+            <div class="d-flex justify-content-between align-items-center mt-4 small text-muted flex-wrap gap-2">
+                <div>
+                    Don't have an account? <a href="/Account/Register" class="fw-bold text-dark text-decoration-underline">Register now</a>
+                </div>
+                <div>
+                    <a href="/Account/ForgotPassword" class="fw-bold text-dark text-decoration-underline">Forgot password?</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(function () {
+            var passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z\d\s])\S{8,20}$/;
+            var standardMsg = "Password must be 8-20 characters long, include uppercase and lowercase letters, numbers, special characters, and must not contain any spaces.";
+
+            $('#loginForm').on('submit', function (e) {
+                var pwd = $('#loginPassword').val() || '';
+                var $err = $('#loginPasswordError');
+
+                if (!passwordRegex.test(pwd)) {
+                    e.preventDefault();
+                    $err.text(standardMsg).show();
+                    $('#loginPassword').addClass('is-invalid').focus();
+                    return false;
+                } else {
+                    $err.hide();
+                    $('#loginPassword').removeClass('is-invalid');
+                }
+            });
+
+            $('#loginPassword').on('input', function () {
+                var pwd = $(this).val() || '';
+                if (passwordRegex.test(pwd)) {
+                    $('#loginPasswordError').hide();
+                    $(this).removeClass('is-invalid');
+                }
+            });
+        });
+    </script>
+}

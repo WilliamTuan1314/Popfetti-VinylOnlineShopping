@@ -1,0 +1,92 @@
+﻿@model Popfetti.Models.MusicVinyl
+@{
+    var primaryImg = VinylImageHelper.GetPrimaryImage(Model);
+    var hoverImg = VinylImageHelper.GetSecondaryHoverImage(Model);
+    var tags = VinylImageHelper.GetTagList(Model);
+    var isSoldOut = Model.Stock <= 0;
+}
+
+<article class="vinyl-card">
+    <div class="vinyl-card__media">
+        <a asp-controller="Home" asp-action="Details" asp-route-id="@Model.Id" aria-label="@Model.Title" draggable="false">
+            <img class="vinyl-card__img vinyl-card__img--front" src="@primaryImg" alt="@Model.Title" loading="lazy" draggable="false" />
+            <img class="vinyl-card__img vinyl-card__img--back" src="@hoverImg" alt="@Model.Title - Gatefold &amp; Disc Detail" loading="lazy" draggable="false" />
+        </a>
+        <div class="vinyl-card__cta-overlay">
+            @if (isSoldOut)
+            {
+                <a asp-controller="Home" asp-action="Details" asp-route-id="@Model.Id" class="vinyl-card__cta-btn" style="background-color:#cbcbcb; color:#191919;">
+                    Sold Out &mdash; View Details
+                </a>
+            }
+            else
+            {
+                <button type="button" class="vinyl-card__cta-btn js-quick-add-cart"
+                        data-id="@Model.Id"
+                        data-title="@Model.Title"
+                        data-price="@Model.Price.ToString("0.00")"
+                        data-img="@primaryImg">
+                    Add to Cart
+                </button>
+            }
+        </div>
+    </div>
+
+    <div class="vinyl-card__body">
+        <h3 class="vinyl-card__title">
+            <a asp-controller="Home" asp-action="Details" asp-route-id="@Model.Id">@Model.Title</a>
+        </h3>
+
+        <div class="vinyl-card__byline">
+            @if (!string.IsNullOrWhiteSpace(Model.Composer))
+            {
+                <span>Music by <a class="vinyl-card__composer-link" asp-controller="Home" asp-action="Collection" asp-route-category="all-music" asp-route-composer="@Model.Composer">@Model.Composer</a></span>
+            }
+            else if (!string.IsNullOrWhiteSpace(Model.Artist))
+            {
+                <span>Art by <a class="vinyl-card__composer-link" asp-controller="Home" asp-action="Collection" asp-route-category="all-music" asp-route-artist="@Model.Artist">@Model.Artist</a></span>
+            }
+        </div>
+
+        <div class="small text-muted mt-1" style="font-size:11px;">
+            <span>Seller: <b class="text-dark">@(!string.IsNullOrWhiteSpace(Model.Seller?.ShopName) ? Model.Seller.ShopName : (!string.IsNullOrWhiteSpace(Model.Seller?.FullName) ? Model.Seller.FullName : (Model.Seller?.UserName ?? "Mondo Vinyl Vault")))</b></span>
+        </div>
+
+        <div class="vinyl-card__footer">
+            <span class="vinyl-card__price">£@Model.Price.ToString("0.##")</span>
+
+            @if (isSoldOut)
+            {
+                <span class="mondo-label mondo-label--sold-out">Sold Out</span>
+            }
+            @foreach (var tag in tags.Where(t => !t.Equals("Essential", StringComparison.OrdinalIgnoreCase) && !t.Equals("Standard Collector Edition", StringComparison.OrdinalIgnoreCase)).Take(3))
+            {
+                var lower = tag.ToLowerInvariant();
+                if (lower.Contains("limited"))
+                {
+                    <span class="mondo-label mondo-label--limited">Limited Edition</span>
+                }
+                else if (lower.Contains("exclusive"))
+                {
+                    <span class="mondo-label mondo-label--exclusive">Exclusive</span>
+                }
+                else if (lower.Contains("distributed"))
+                {
+                    <span class="mondo-label mondo-label--distributed">Distributed title</span>
+                }
+                else if (lower.Contains("pre-order") || lower.Contains("preorder"))
+                {
+                    <span class="mondo-label mondo-label--preorder">Pre-Order</span>
+                }
+                else if (lower.Contains("color"))
+                {
+                    <span class="mondo-label mondo-label--colored">Colored Vinyl</span>
+                }
+                else
+                {
+                    <span class="mondo-label mondo-label--limited">@tag</span>
+                }
+            }
+        </div>
+    </div>
+</article>

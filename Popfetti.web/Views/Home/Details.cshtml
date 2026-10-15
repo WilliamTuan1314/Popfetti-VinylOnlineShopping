@@ -1,0 +1,320 @@
+@using System.Text.Json
+@model Popfetti.Models.ViewModels.ProductDetailVM
+@{
+    var v = Model.Vinyl;
+    ViewData["Title"] = v.Title;
+    var mainImg = Model.GalleryImages.FirstOrDefault() ?? VinylImageHelper.GetPrimaryImage(v);
+    var isSoldOut = v.Stock <= 0;
+}
+
+<!-- Breadcrumb Bar -->
+<div style="background:#f5f5f5; border-bottom:1px solid #e5e5e5;">
+    <div class="mondo-container py-2 small fw-semibold text-secondary d-flex flex-wrap align-items-center gap-2">
+        <a asp-controller="Home" asp-action="Index" class="text-dark">Popfetti Record Shop</a>
+        <span>/</span>
+        <a asp-controller="Home" asp-action="Collection" asp-route-category="all-music" class="text-dark">All Musics</a>
+        @if (v.VinylType != null)
+        {
+            <span>/</span>
+            <a asp-controller="Home" asp-action="Collection" asp-route-category="all-music" asp-route-typeId="@v.TypeId" class="text-dark">@v.VinylType.TypeName</a>
+        }
+        <span>/</span>
+        <span style="color:var(--mondo-red);">@v.Title</span>
+    </div>
+</div>
+
+<section class="product-detail-section">
+    <div class="product-detail-grid">
+        <!-- Left: High-Res Multi-Angle Vinyl Gallery -->
+        <div>
+            <div class="detail-gallery__main">
+                <img id="detailMainImage" src="@mainImg" alt="@v.Title" />
+            </div>
+
+            @if (Model.GalleryImages.Count > 1)
+            {
+                <div class="detail-gallery__thumbs">
+                    @for (int i = 0; i < Model.GalleryImages.Count; i++)
+                    {
+                        var imgUrl = Model.GalleryImages[i];
+                        <button type="button"
+                                class="detail-thumb-btn @(i == 0 ? "is-active" : "")"
+                                data-full-src="@imgUrl"
+                                aria-label="View angle @(i + 1)">
+                            <img src="@imgUrl" alt="@v.Title thumbnail @(i + 1)" loading="lazy" />
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- Right: Mondo Product Metadata, Purchase Controls & Description -->
+        <div>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                @if (isSoldOut)
+                {
+                    <span class="mondo-label mondo-label--sold-out">Sold Out</span>
+                }
+                else
+                {
+                    <span class="mondo-label" style="background:#d4edda; color:#155724;">In Stock (@v.Stock Left)</span>
+                }
+
+                @foreach (var tag in Model.Tags)
+                {
+                    <span class="mondo-label mondo-label--exclusive">@tag</span>
+                }
+            </div>
+
+            <h1 class="detail-info__title">@v.Title</h1>
+
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-3 border-bottom">
+                <div class="fs-2 fw-black" style="font-weight:900; color:var(--mondo-black);">
+                    £@v.Price.ToString("0.00")
+                </div>
+                <a href="#buyer-reviews" class="d-inline-flex align-items-center gap-2 text-dark fw-bold small">
+                    <span class="review-stars">★★★★★</span>
+                    <span>@Model.AverageRating.ToString("0.0") (@Model.TotalReviews Collector Reviews)</span>
+                </a>
+            </div>
+
+            <!-- Mondo Red-Accented Metadata Grid -->
+            <div class="detail-meta-grid">
+                <div>
+                    <div class="detail-meta-item__label">Composer / Music By</div>
+                    <div class="detail-meta-item__val">
+                        <a asp-action="Collection" asp-route-category="all-music" asp-route-composer="@v.Composer">
+                            @(v.Composer ?? "Original Soundtrack Composer")
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <div class="detail-meta-item__label">Artwork / Illustrator</div>
+                    <div class="detail-meta-item__val">
+                        <a asp-action="Collection" asp-route-category="all-music" asp-route-artist="@v.Artist">
+                            @(v.Artist ?? "Mondo Art Studio")
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <div class="detail-meta-item__label">Property / Franchise IP</div>
+                    <div class="detail-meta-item__val">
+                        <a asp-action="Collection" asp-route-category="all-music" asp-route-property="@v.Property">
+                            @(v.Property ?? "Original Release")
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <div class="detail-meta-item__label">Record Label</div>
+                    <div class="detail-meta-item__val">
+                        <a asp-action="Collection" asp-route-category="all-music" asp-route-label="@v.Label">
+                            @(v.Label ?? "Mondo Music")
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <div class="detail-meta-item__label">Format &amp; Genre</div>
+                    <div class="fw-bold small text-dark">
+                        @(v.VinylType?.TypeName ?? "Studio Album") &bull; @(v.Genre?.GenreName ?? "Soundtrack")
+                    </div>
+                </div>
+                <div>
+                    <div class="detail-meta-item__label">Origin / Pressing</div>
+                    <div class="fw-bold small text-dark">
+                        @(v.OriginLocation ?? "Austin, TX Audiophile Pressing")
+                    </div>
+                </div>
+            </div>
+
+            <!-- Merchant Seller & Origin Location Badge -->
+            <div class="p-3 mb-3 border-2 border-dark rounded-0 bg-light d-flex align-items-center justify-content-between" style="border: 2px solid #191919;">
+                <div class="d-flex align-items-center gap-2">
+                    <span style="font-size:1.35rem;">🏪</span>
+                    <div>
+                        <div class="small text-muted text-uppercase fw-bold" style="font-size:11px; letter-spacing:0.05em;">Sold &amp; Shipped by</div>
+                        <div class="fw-black text-dark" style="font-weight:900; font-size:0.95rem;">
+                            @(!string.IsNullOrWhiteSpace(v.Seller?.ShopName) ? v.Seller.ShopName : (!string.IsNullOrWhiteSpace(v.Seller?.FullName) ? v.Seller.FullName : (v.Seller?.UserName ?? "Mondo Vinyl Vault")))
+                        </div>
+                    </div>
+                </div>
+                <div class="text-end">
+                    <div class="small text-muted text-uppercase fw-bold" style="font-size:11px; letter-spacing:0.05em;">Fulfillment Origin</div>
+                    <div class="fw-bold small text-dark">
+                        📍 @(string.IsNullOrEmpty(v.OriginLocation) ? "London, UK" : v.OriginLocation)
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quantity Selector & Add to Cart CTA -->
+            <div class="detail-purchase-row">
+                @if (!isSoldOut)
+                {
+                    <div class="qty-selector" aria-label="Quantity">
+                        <button type="button" class="qty-btn" id="detailQtyMinus" aria-label="Decrease quantity">&minus;</button>
+                        <input type="number" id="detailQtyInput" class="qty-input" value="1" min="1" max="@v.Stock" readonly />
+                        <button type="button" class="qty-btn" id="detailQtyPlus" aria-label="Increase quantity">+</button>
+                    </div>
+
+                    <button type="button"
+                            class="btn-mondo-primary flex-grow-1 fs-6 js-quick-add-cart"
+                            data-use-qty-input="true"
+                            data-id="@v.Id"
+                            data-title="@v.Title"
+                            data-price="@v.Price.ToString("0.00")"
+                            data-img="@mainImg">
+                        £@v.Price.ToString("0.##") &mdash; Add to Cart
+                    </button>
+                }
+                else
+                {
+                    <button type="button" class="btn-mondo-primary flex-grow-1" style="background:#555; cursor:not-allowed;" disabled>
+                        Sold Out
+                    </button>
+                }
+            </div>
+
+            <!-- Edition & Pressing Description -->
+            <div class="mt-4 pt-3 border-top">
+                <h4 class="fw-black text-uppercase small mb-3" style="letter-spacing:0.1em; font-weight:800;">
+                    About This Vinyl Release
+                </h4>
+                <div class="text-dark" style="line-height:1.75; font-size:0.95rem; white-space: pre-line;">@(v.Description ?? "Deluxe collector vinyl edition featuring heavyweight audiophile pressing and original gatefold sleeve artwork.")</div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(v.Tracklist))
+            {
+                <div class="mt-4 pt-3 border-top">
+                    <h4 class="fw-black text-uppercase small mb-2" style="letter-spacing:0.1em; font-weight:800;">
+                        Tracklist &amp; Side Breakdown
+                    </h4>
+                    <div class="small text-secondary" style="white-space:pre-line; line-height:1.7;">
+                        @v.Tracklist
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Buyer Unboxing & Community Reviews Section -->
+    <div class="reviews-section" id="buyer-reviews">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+            <div>
+                <div class="section-eyebrow">Verified Collector Community</div>
+                <h2 class="section-title m-0">Buyer Reviews &amp; Vinyl Unboxings (@Model.TotalReviews)</h2>
+            </div>
+            <div class="d-flex align-items-center gap-2 bg-dark text-white px-3 py-2">
+                <span class="review-stars">★★★★★</span>
+                <span class="fw-bold">@Model.AverageRating.ToString("0.0") / 5.0 Average Rating</span>
+            </div>
+        </div>
+
+        @if (Model.Reviews.Count == 0)
+        {
+            <div class="review-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <span class="fw-bold">Popfetti Collector Community</span>
+                    <span class="review-stars">★★★★★</span>
+                </div>
+                <p class="m-0 text-secondary">
+                    Pressed on 180g heavyweight vinyl at our partner audiophile plant. Be the first collector to share your turntable setup photos for this pressing!
+                </p>
+            </div>
+        }
+        else
+        {
+            <div class="row g-4">
+                @foreach (var rev in Model.Reviews)
+                {
+                    List<string> revPhotos = new();
+                    if (!string.IsNullOrWhiteSpace(rev.ImageUrls))
+                    {
+                        var raw = rev.ImageUrls.Trim();
+                        if (raw.StartsWith("["))
+                        {
+                            try
+                            {
+                                var parsed = JsonSerializer.Deserialize<List<string>>(raw);
+                                if (parsed != null) revPhotos = parsed.Select(VinylImageHelper.NormalizeUrl).ToList();
+                            }
+                            catch { }
+                        }
+                        else
+                        {
+                            revPhotos = raw.Split(new[] { ',', ';', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                                           .Select(s => VinylImageHelper.NormalizeUrl(s.Trim()))
+                                           .Where(s => !string.IsNullOrEmpty(s))
+                                           .ToList();
+                        }
+                    }
+
+                    var realName = (!string.IsNullOrWhiteSpace(rev.User?.FirstName) || !string.IsNullOrWhiteSpace(rev.User?.LastName))
+                        ? $"{rev.User?.FirstName} {rev.User?.LastName}".Trim()
+                        : (!string.IsNullOrWhiteSpace(rev.User?.FullName) ? rev.User.FullName : (rev.User?.UserName?.Split('@')[0] ?? "Verified Buyer"));
+
+                    var buyerAvatar = !string.IsNullOrWhiteSpace(rev.User?.AvatarUrl)
+                        ? rev.User.AvatarUrl
+                        : $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(realName)}&background=191919&color=ffffff&bold=true";
+
+                    <div class="col-md-6">
+                        <div class="review-card h-100 p-4 border-2 border-dark" style="border: 2px solid #191919; background:#fff;">
+                            <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
+                                <div class="d-flex align-items-center gap-2">
+                                    <img src="@buyerAvatar" 
+                                         alt="@realName" 
+                                         class="rounded-circle border border-1 border-dark object-fit-cover" 
+                                         style="width:38px; height:38px;" />
+                                    <div>
+                                        <div class="fw-black text-dark" style="line-height:1.2; font-weight:800; font-size:0.92rem;">
+                                            @realName
+                                        </div>
+                                        <span class="badge bg-success rounded-0 text-uppercase" style="font-size:9px; letter-spacing:0.04em;">Verified Buyer</span>
+                                    </div>
+                                </div>
+                                <div class="review-stars fs-6" style="color:var(--mondo-red);">
+                                    @(new string('★', Math.Clamp((int)rev.Rating, 1, 5)))@(new string('☆', 5 - Math.Clamp((int)rev.Rating, 1, 5)))
+                                </div>
+                            </div>
+
+                            <p class="mb-3 text-dark" style="font-size:0.92rem; line-height:1.65; font-style:italic;">
+                                &ldquo;@rev.CommentText&rdquo;
+                            </p>
+
+                            @if (revPhotos.Count > 0)
+                            {
+                                <div class="d-flex gap-2 mt-auto pt-2">
+                                    @foreach (var pUrl in revPhotos)
+                                    {
+                                        <a href="@pUrl" target="_blank" style="width:76px; height:76px; border:2px solid #191919; overflow:hidden; display:block;">
+                                            <img src="@pUrl" alt="Buyer Unboxing Photo" style="width:100%; height:100%; object-fit:cover;" loading="lazy" />
+                                        </a>
+                                    }
+                                </div>
+                            }
+
+                            <div class="small text-muted mt-1">
+                                Reviewed on @rev.CreatedAt.ToString("MMM dd, yyyy")
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <!-- Related Records Section -->
+    @if (Model.RelatedVinyls.Count > 0)
+    {
+        <div class="mt-5 pt-4 border-top">
+            <div class="section-header-center">
+                <div class="section-eyebrow">More From The Archive</div>
+                <h2 class="section-title">You May Also Like</h2>
+            </div>
+            <div class="vinyl-grid">
+                @foreach (var rel in Model.RelatedVinyls)
+                {
+                    @await Html.PartialAsync("_VinylCardPartial", rel)
+                }
+            </div>
+        </div>
+    }
+</section>

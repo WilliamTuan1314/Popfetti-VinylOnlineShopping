@@ -1,0 +1,446 @@
+﻿@model Popfetti.Models.ViewModels.AdminDashboardVM
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<ApplicationUser> UserManager
+@{
+    Layout = "_WorkspaceLayout";
+    ViewData["Title"] = "Admin Control Dashboard";
+    ViewData["ModuleTitle"] = "Dashboard";
+
+    string adminName = "ADMINISTRATOR";
+    string adminAvatar = "/images/avatar-admin.svg";
+    if (User.Identity?.IsAuthenticated == true)
+    {
+        var appUser = await UserManager.GetUserAsync(User);
+        if (appUser != null && !string.IsNullOrWhiteSpace(appUser.FullName))
+        {
+            adminName = appUser.FullName;
+        }
+        else if (appUser != null && !string.IsNullOrWhiteSpace(appUser.UserName))
+        {
+            adminName = appUser.UserName;
+        }
+        if (!string.IsNullOrWhiteSpace(appUser?.AvatarUrl))
+        {
+            adminAvatar = appUser.AvatarUrl;
+        }
+    }
+}
+
+<!-- =========================================================================
+     TIER 1: WELCOME BANNER CARD (Rounded container, aligned with reference)
+     ========================================================================= -->
+<div class="card rounded-0 border-2 border-dark mb-4 p-4 bg-white" style="box-shadow: 0 8px 24px rgba(0,0,0,0.04);">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <!-- Left Text -->
+        <div>
+            <h2 class="fw-black text-uppercase mb-2" style="font-weight:900; letter-spacing:0.04em;">
+                WELCOME, @adminName.ToUpper()!
+            </h2>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-danger rounded-0 px-3 py-1 text-uppercase fw-bold" style="letter-spacing:0.06em; font-size:0.78rem;">
+                    System Administrator
+                </span>
+                <span class="text-muted small">
+                    <i class="bi bi-clock-history me-1"></i>Real-time Governance Stream Active
+                </span>
+            </div>
+        </div>
+
+        <!-- Right Avatar -->
+        <div class="d-flex align-items-center">
+            <div class="position-relative">
+                <img src="@adminAvatar" alt="@adminName"
+                     class="rounded-circle border border-3 border-danger p-1 bg-white shadow-sm"
+                     style="width: 72px; height: 72px; object-fit: cover;" />
+                <span class="position-absolute bottom-0 end-0 bg-success border border-2 border-white rounded-circle p-2" title="Online"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================================
+     TIER 2: CORE METRIC CARDS (4 Columns Grid: grid-cols-4)
+     ========================================================================= -->
+<div class="row g-4 mb-4">
+    <!-- Metric 1: Active Vinyl Records -->
+    <div class="col-12 col-sm-6 col-lg-3">
+        <a asp-action="Audit" asp-route-status="Approved" class="text-decoration-none text-dark d-block h-100">
+            <div class="card h-100 rounded-0 border-2 border-dark p-4 bg-white text-center position-relative transition-hover"
+                 style="box-shadow: 0 8px 20px rgba(0,0,0,0.04);">
+                <div class="text-muted small text-uppercase fw-bold mb-1">Active Vinyl Records</div>
+                <div class="fs-1 fw-black text-dark" style="font-weight:900;">@Model.ActiveVinylCount</div>
+                <p class="small text-muted mb-0 mt-2">
+                    In-store live pressings <i class="bi bi-arrow-right ms-1 text-danger"></i>
+                </p>
+            </div>
+        </a>
+    </div>
+
+    <!-- Metric 2: Total GMV -->
+    <div class="col-12 col-sm-6 col-lg-3">
+        <a asp-action="Orders" class="text-decoration-none text-dark d-block h-100">
+            <div class="card h-100 rounded-0 border-2 border-dark p-4 bg-white text-center position-relative transition-hover"
+                 style="box-shadow: 0 8px 20px rgba(0,0,0,0.04);">
+                <div class="text-muted small text-uppercase fw-bold mb-1">Total GMV (&pound;)</div>
+                <div class="fs-1 fw-black" style="color:var(--mondo-red); font-weight:900;">&pound;@Model.TotalGMV.ToString("N2")</div>
+                <p class="small text-muted mb-0 mt-2">
+                    This month: <strong>&pound;@Model.MonthlyGMV.ToString("N2")</strong> <i class="bi bi-arrow-right ms-1 text-danger"></i>
+                </p>
+            </div>
+        </a>
+    </div>
+
+    <!-- Metric 3: Pending Approvals (Warning Badge) -->
+    <div class="col-12 col-sm-6 col-lg-3">
+        <a asp-action="Audit" asp-route-status="Pending" class="text-decoration-none text-dark d-block h-100">
+            <div class="card h-100 rounded-0 border-2 border-warning p-4 bg-white text-center position-relative transition-hover"
+                 style="box-shadow: 0 8px 20px rgba(255,193,7,0.18);">
+                <div class="position-absolute top-0 end-0 bg-warning text-dark text-uppercase fw-black px-2 py-1 small" style="font-size:10px; letter-spacing:0.05em;">
+                    Action Required
+                </div>
+                <div class="text-muted small text-uppercase fw-bold mb-1">Pending Approvals</div>
+                <div class="fs-1 fw-black text-warning" style="font-weight:900;">@Model.PendingAuditCount</div>
+                <p class="small text-muted mb-0 mt-2">
+                    Awaiting review pipeline <i class="bi bi-arrow-right ms-1 text-warning"></i>
+                </p>
+            </div>
+        </a>
+    </div>
+
+    <!-- Metric 4: System Users -->
+    <div class="col-12 col-sm-6 col-lg-3">
+        <a asp-action="Users" class="text-decoration-none text-dark d-block h-100">
+            <div class="card h-100 rounded-0 border-2 border-dark p-4 bg-white text-center position-relative transition-hover"
+                 style="box-shadow: 0 8px 20px rgba(0,0,0,0.04);">
+                <div class="text-muted small text-uppercase fw-bold mb-1">System Users</div>
+                <div class="fs-1 fw-black text-dark" style="font-weight:900;">@Model.TotalUserCount</div>
+                <p class="small text-muted mb-0 mt-2">
+                    Buyers, Sellers &amp; Staff <i class="bi bi-arrow-right ms-1 text-danger"></i>
+                </p>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- =========================================================================
+     TIER 3: ECHARTS DATA VISUALIZATION (Left 65% Line/Area + Right 35% Donut)
+     ========================================================================= -->
+<div class="row g-4 mb-4">
+    <!-- Left 65%: Platform Sales & Order Trend (Dual-Axis Smooth Area Chart) -->
+    <div class="col-12 col-lg-8">
+        <div class="card rounded-0 border-2 border-dark bg-white p-4 h-100" style="box-shadow: 0 8px 24px rgba(0,0,0,0.04);">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="fw-black text-uppercase m-0" style="font-weight:900;">Platform GMV &amp; Order Volume Trend</h5>
+                    <div class="text-muted small">Daily revenue (&pound;) and completed orders over the last 30 days</div>
+                </div>
+                <span class="badge bg-dark rounded-0 px-3 py-1 text-uppercase fw-bold small">30 Days Analysis</span>
+            </div>
+            <!-- EChart Container -->
+            <div id="adminGmvTrendChart" style="width: 100%; height: 350px;"></div>
+        </div>
+    </div>
+
+    <!-- Right 35%: Vinyl Genre Distribution (Donut Pie Chart) -->
+    <div class="col-12 col-lg-4">
+        <div class="card rounded-0 border-2 border-dark bg-white p-4 h-100" style="box-shadow: 0 8px 24px rgba(0,0,0,0.04);">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                <div>
+                    <h5 class="fw-black text-uppercase m-0" style="font-weight:900;">Genre Distribution</h5>
+                    <div class="text-muted small" id="genreChartSubtitle">Active pressings &amp; sales breakdown</div>
+                </div>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" class="btn btn-outline-dark btn-sm rounded-0 active px-2 py-0 fw-bold" id="btnShowPressings" style="font-size:11px;">Pressings</button>
+                    <button type="button" class="btn btn-outline-dark btn-sm rounded-0 px-2 py-0 fw-bold" id="btnShowSales" style="font-size:11px;">Sales (&pound;)</button>
+                </div>
+            </div>
+            <!-- EChart Container -->
+            <div id="adminGenrePieChart" style="width: 100%; height: 350px;"></div>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================================
+     SUPPLEMENTARY: RECENT PENDING SUBMISSIONS & ORDERS
+     ========================================================================= -->
+<div class="row g-4">
+    <!-- Pending Catalog Submissions -->
+    <div class="col-12 col-lg-6">
+        <div class="card rounded-0 border-2 border-dark bg-white p-4 h-100" style="box-shadow:0 8px 24px rgba(0,0,0,0.04);">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-black text-uppercase m-0">Pending Catalog Submissions</h5>
+                <a asp-action="Audit" asp-route-status="Pending" class="small fw-bold text-danger text-uppercase">Review All &rarr;</a>
+            </div>
+            @if (Model.RecentPendingVinyls.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle small mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Cover</th>
+                                <th>Album Title</th>
+                                <th>Seller</th>
+                                <th>Price</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var v in Model.RecentPendingVinyls)
+                            {
+                                <tr>
+                                    <td style="width:50px;">
+                                        <img src="@(string.IsNullOrEmpty(v.CoverImage) ? "/images/popfetti-logo.png" : v.CoverImage)"
+                                             class="border border-1 border-dark object-fit-cover" style="width:40px; height:40px;" />
+                                    </td>
+                                    <td>
+                                        <div class="fw-bold">@v.Title</div>
+                                        <div class="text-muted" style="font-size:11px;">@(v.Genre?.GenreName ?? "Vinyl") &bull; @(v.VinylType?.TypeName ?? "LP")</div>
+                                    </td>
+                                    <td>@(v.Seller?.FullName ?? v.Seller?.UserName ?? "Seller")</td>
+                                    <td class="fw-bold" style="color:var(--mondo-red);">&pound;@v.Price.ToString("0.00")</td>
+                                    <td>
+                                        <a asp-action="Audit" asp-route-q="@v.Title" class="btn btn-sm btn-dark rounded-0 fw-bold px-2 py-1">Inspect</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="p-4 text-center text-muted bg-light border border-dashed">
+                    <i class="bi bi-check-circle text-success fs-3 d-block mb-2"></i>
+                    All catalog submissions are reviewed! No pending items in queue.
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Recent Global Orders -->
+    <div class="col-12 col-lg-6">
+        <div class="card rounded-0 border-2 border-dark bg-white p-4 h-100" style="box-shadow:0 8px 24px rgba(0,0,0,0.04);">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-black text-uppercase m-0">Recent Platform Orders</h5>
+                <a asp-action="Orders" class="small fw-bold text-danger text-uppercase">View All &rarr;</a>
+            </div>
+            @if (Model.RecentOrders.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle small mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Order #</th>
+                                <th>Buyer</th>
+                                <th>Total</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var o in Model.RecentOrders)
+                            {
+                                <tr>
+                                    <td class="fw-bold">@o.OrderNo</td>
+                                    <td>@(o.Buyer?.FullName ?? o.ReceiverName)</td>
+                                    <td class="fw-bold" style="color:var(--mondo-red);">&pound;@o.TotalAmount.ToString("0.00")</td>
+                                    <td>
+                                        <span class="badge @(o.Status == "Completed" ? "bg-success" : (o.Status == "Shipped" ? "bg-primary" : "bg-warning text-dark")) rounded-0 text-uppercase">
+                                            @o.Status
+                                        </span>
+                                    </td>
+                                    <td>@o.CreatedAt.ToString("MMM dd")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="p-4 text-center text-muted bg-light border border-dashed">
+                    No recent orders found.
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // 1. Dual-Axis GMV and Orders Trend Chart
+            const trendDom = document.getElementById('adminGmvTrendChart');
+            if (trendDom) {
+                const trendChart = echarts.init(trendDom);
+                const dates = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TrendDates));
+                const gmvData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DailyGmv));
+                const orderData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DailyOrders));
+
+                const trendOption = {
+                    tooltip: {
+                        trigger: 'axis',
+                        axisPointer: { type: 'cross', crossStyle: { color: '#999' } }
+                    },
+                    legend: {
+                        data: ['Daily GMV (£)', 'Order Count'],
+                        top: 0,
+                        textStyle: { fontWeight: 'bold' }
+                    },
+                    grid: {
+                        left: '3%',
+                        right: '4%',
+                        bottom: '3%',
+                        containLabel: true
+                    },
+                    xAxis: [{
+                        type: 'category',
+                        data: dates,
+                        axisPointer: { type: 'shadow' },
+                        axisLine: { lineStyle: { color: '#191919', width: 2 } }
+                    }],
+                    yAxis: [
+                        {
+                            type: 'value',
+                            name: 'GMV (£)',
+                            axisLabel: { formatter: '£{value}' },
+                            splitLine: { lineStyle: { type: 'dashed', color: '#eeeeee' } }
+                        },
+                        {
+                            type: 'value',
+                            name: 'Orders',
+                            minInterval: 1,
+                            splitLine: { show: false }
+                        }
+                    ],
+                    series: [
+                        {
+                            name: 'Daily GMV (£)',
+                            type: 'line',
+                            smooth: true,
+                            yAxisIndex: 0,
+                            data: gmvData,
+                            lineStyle: { width: 3, color: '#d63021' },
+                            itemStyle: { color: '#d63021' },
+                            areaStyle: {
+                                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                    { offset: 0, color: 'rgba(214, 48, 33, 0.45)' },
+                                    { offset: 1, color: 'rgba(214, 48, 33, 0.02)' }
+                                ])
+                            }
+                        },
+                        {
+                            name: 'Order Count',
+                            type: 'line',
+                            smooth: true,
+                            yAxisIndex: 1,
+                            data: orderData,
+                            lineStyle: { width: 2, color: '#191919' },
+                            itemStyle: { color: '#191919' }
+                        }
+                    ]
+                };
+                trendChart.setOption(trendOption);
+                window.addEventListener('resize', () => trendChart.resize());
+            }
+
+            // 2. Vinyl Music Genre Donut Pie Chart
+            const pieDom = document.getElementById('adminGenrePieChart');
+            if (pieDom) {
+                const pieChart = echarts.init(pieDom);
+                const rawGenreData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GenreDistribution));
+
+                // Normalize data structure for ECharts (handles both uppercase/lowercase property names)
+                const genrePressingsData = (rawGenreData || []).map(item => ({
+                    name: item.name || item.Name || 'Other',
+                    value: Number(item.value !== undefined ? item.value : item.Value),
+                    sales: Number(item.sales !== undefined ? item.sales : (item.Sales || 0)),
+                    unitsSold: Number(item.unitsSold !== undefined ? item.unitsSold : (item.UnitsSold || 0))
+                }));
+
+                const genreSalesData = (rawGenreData || []).map(item => ({
+                    name: item.name || item.Name || 'Other',
+                    value: Number(item.sales !== undefined ? item.sales : (item.Sales || 0)),
+                    pressings: Number(item.value !== undefined ? item.value : item.Value),
+                    unitsSold: Number(item.unitsSold !== undefined ? item.unitsSold : (item.UnitsSold || 0))
+                }));
+
+                function renderGenreChart(mode) {
+                    const isPressings = mode === 'pressings';
+                    const chartData = isPressings ? genrePressingsData : genreSalesData;
+
+                    const pieOption = {
+                        tooltip: {
+                            trigger: 'item',
+                            formatter: function (params) {
+                                const d = params.data || {};
+                                const pressings = isPressings ? params.value : (d.pressings || 0);
+                                const sales = isPressings ? (d.sales || 0) : params.value;
+                                const units = d.unitsSold || 0;
+                                return `<div style="font-weight:900; margin-bottom:4px;">${params.name}</div>` +
+                                       `<div>In-Stock: <b>${pressings}</b> titles (${params.percent}%)</div>` +
+                                       `<div>Sales Revenue: <b style="color:#d63021;">&pound;${Number(sales).toFixed(2)}</b> (${units} sold)</div>`;
+                            }
+                        },
+                        legend: {
+                            bottom: '0',
+                            left: 'center',
+                            textStyle: { fontSize: 11 }
+                        },
+                        color: ['#d63021', '#191919', '#eab308', '#0ea5e9', '#10b981', '#8b5cf6', '#ec4899', '#f97316'],
+                        series: [
+                            {
+                                name: isPressings ? 'In-Stock Pressings' : 'Sales Revenue (£)',
+                                type: 'pie',
+                                radius: ['45%', '70%'],
+                                avoidLabelOverlap: false,
+                                itemStyle: {
+                                    borderRadius: 4,
+                                    borderColor: '#fff',
+                                    borderWidth: 2
+                                },
+                                label: { show: false, position: 'center' },
+                                emphasis: {
+                                    label: {
+                                        show: true,
+                                        fontSize: 14,
+                                        fontWeight: 'bold',
+                                        formatter: isPressings ? '{b}\n{c} titles' : '{b}\n£{c}'
+                                    }
+                                },
+                                labelLine: { show: false },
+                                data: chartData
+                            }
+                        ]
+                    };
+
+                    pieChart.setOption(pieOption, true);
+                }
+
+                renderGenreChart('pressings');
+
+                const btnPressings = document.getElementById('btnShowPressings');
+                const btnSales = document.getElementById('btnShowSales');
+                const subtitle = document.getElementById('genreChartSubtitle');
+
+                if (btnPressings && btnSales) {
+                    btnPressings.addEventListener('click', function () {
+                        btnPressings.classList.add('active');
+                        btnSales.classList.remove('active');
+                        if (subtitle) subtitle.textContent = 'Active pressings breakdown by musical style';
+                        renderGenreChart('pressings');
+                    });
+
+                    btnSales.addEventListener('click', function () {
+                        btnSales.classList.add('active');
+                        btnPressings.classList.remove('active');
+                        if (subtitle) subtitle.textContent = 'Platform sales revenue (£) breakdown by musical style';
+                        renderGenreChart('sales');
+                    });
+                }
+
+                window.addEventListener('resize', () => pieChart.resize());
+            }
+        });
+    </script>
+}

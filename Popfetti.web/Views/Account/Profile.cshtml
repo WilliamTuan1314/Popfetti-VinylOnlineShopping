@@ -1,0 +1,653 @@
+@model Popfetti.Models.ViewModels.ProfileViewModel
+@{
+    ViewData["Title"] = "Account Profile & Security";
+}
+
+<section class="collection-hero" style="min-height:220px; padding:3rem 2rem 4rem;">
+    <img class="collection-hero__bg" src="https://mondoshop.com/cdn/shop/files/Record_Shop_Homepage-Hero_1920x1080_1_1920x640_crop_center.progressive.jpg?v=1619629172" alt="Profile Hero" />
+    <div class="collection-hero__overlay"></div>
+    <div class="collection-hero__content">
+        <span class="collection-hero__eyebrow">POPFETTI RECORD SHOP</span>
+        <h1 class="collection-hero__title">Collector Profile</h1>
+        <p class="collection-hero__subtitle">Manage personal credentials, avatar identity and cryptographic password security</p>
+    </div>
+    <div class="rip-divider rip-divider--bottom">
+        <svg viewBox="0 0 1408 44" aria-hidden="true" focusable="false"><use href="#shape-rip" xlink:href="#shape-rip"></use></svg>
+    </div>
+</section>
+
+<div class="mondo-container py-5">
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success rounded-0 border-2 border-dark mb-4 fw-bold">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["SuccessMessage"]
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger rounded-0 border-2 border-dark mb-4 fw-bold">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["ErrorMessage"]
+        </div>
+    }
+
+    <div id="ajaxAlertBox" class="alert d-none rounded-0 border-2 border-dark mb-4 fw-bold"></div>
+
+    <div class="row g-4">
+        <!-- =========================================================================
+             LEFT SIDEBAR: User Identity + Vertical Tab Navigation
+             ========================================================================= -->
+        <div class="col-12 col-lg-4 col-xl-3">
+            <!-- 1. Identity Summary Card -->
+            <div class="bg-white p-4 border border-2 border-dark text-center mb-3" style="box-shadow:0 8px 24px rgba(0,0,0,0.05);">
+                <div class="position-relative d-inline-block mb-3">
+                    <img id="avatarDisplay"
+                         src="@(string.IsNullOrEmpty(Model.AvatarUrl) ? (Model.RoleName == "Admin" ? "/images/avatar-admin.svg" : (Model.RoleName == "Seller" ? "/images/avatar-seller.svg" : "/images/avatar-buyer.svg")) : Model.AvatarUrl)"
+                         alt="@Model.UserName"
+                         class="rounded-circle border border-3 border-dark object-fit-cover"
+                         style="width:115px; height:115px; background:#f4f4f4;" />
+                    <label for="avatarInput" class="position-absolute bottom-0 end-0 bg-dark text-white rounded-circle p-2 border border-2 border-white shadow" style="cursor:pointer;" title="Change Avatar (JPG/PNG/WEBP, Max 2MB)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                            <circle cx="12" cy="13" r="4"></circle>
+                        </svg>
+                    </label>
+                </div>
+
+                @if (Model.RoleName == "Seller")
+                {
+                    <h5 class="fw-black text-uppercase m-0" id="sidebarDisplayName" style="letter-spacing:0.04em;">
+                        @(!string.IsNullOrWhiteSpace(Model.ShopName) ? Model.ShopName : (!string.IsNullOrWhiteSpace(Model.FullName) ? Model.FullName : Model.UserName))
+                    </h5>
+                    <div class="small text-muted fw-bold mt-1" id="sidebarPersonalName">
+                        Owner: @(!string.IsNullOrWhiteSpace(Model.FullName) ? Model.FullName : Model.UserName)
+                    </div>
+                }
+                else
+                {
+                    <h5 class="fw-black text-uppercase m-0" id="sidebarDisplayName" style="letter-spacing:0.04em;">
+                        @(string.IsNullOrWhiteSpace(Model.FullName) ? Model.UserName : Model.FullName)
+                    </h5>
+                }
+
+                <div class="text-muted small mt-1 text-truncate">@Model.Email</div>
+
+                <div class="mt-2">
+                    <span class="badge @(Model.RoleName == "Admin" ? "bg-danger" : (Model.RoleName == "Seller" ? "bg-dark" : "bg-secondary")) rounded-0 px-3 py-1 text-uppercase fw-bold" style="font-size:11px;">
+                        Role: @Model.RoleName
+                    </span>
+                </div>
+
+                <hr class="border-dark opacity-100 my-3" />
+
+                <!-- English Formatted Metadata: Guarantees English date string (no Chinese locale) -->
+                <div class="text-start small" style="font-size:12px;">
+                    <div class="mb-2"><strong>Member Since:</strong> @Model.CreatedAt.ToString("MMM dd, yyyy", System.Globalization.CultureInfo.InvariantCulture)</div>
+                    <div class="mb-2"><strong>Avatar Spec:</strong> JPG, PNG, WEBP (&le; 2MB)</div>
+                    <div><strong>Security Status:</strong> <span class="badge bg-success rounded-0">Verified</span></div>
+                </div>
+            </div>
+
+            <!-- 2. Vertical Tab Navigation -->
+            <div class="bg-white border border-2 border-dark p-2" style="box-shadow:0 8px 24px rgba(0,0,0,0.05);">
+                <div class="nav flex-column gap-1" id="profileTabList" role="tablist">
+                    <button type="button"
+                            class="profile-sidebar-tab active text-start d-flex align-items-center gap-2 fw-bold text-uppercase py-3 px-3 border-0 bg-transparent"
+                            id="btnTabBasic"
+                            data-target-pane="paneBasic">
+                        <i class="bi bi-person-lines-fill fs-5"></i>
+                        <span>Basic Personal Information</span>
+                    </button>
+
+                    <button type="button"
+                            class="profile-sidebar-tab text-start d-flex align-items-center gap-2 fw-bold text-uppercase py-3 px-3 border-0 bg-transparent"
+                            id="btnTabPassword"
+                            data-target-pane="panePassword">
+                        <i class="bi bi-shield-lock-fill fs-5"></i>
+                        <span>Change Password</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- =========================================================================
+             RIGHT CONTENT AREA: Tab Panes
+             ========================================================================= -->
+        <div class="col-12 col-lg-8 col-xl-9">
+            <!-- 1. PANE: Basic Personal Information -->
+            <div class="profile-content-pane bg-white p-4 p-md-5 border border-2 border-dark"
+                 id="paneBasic"
+                 style="box-shadow:0 12px 35px rgba(0,0,0,0.06);">
+                <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom border-2 border-dark">
+                    <div>
+                        <h3 class="fw-black text-uppercase m-0" style="letter-spacing:0.04em;">Basic Personal Information</h3>
+                        <div class="text-muted small mt-1">Manage public profile attributes and merchant identifiers</div>
+                    </div>
+                    <span class="badge bg-dark rounded-0 px-3 py-2 text-uppercase small fw-bold">Profile Details</span>
+                </div>
+
+                <form id="profileForm" asp-controller="Account" asp-action="UpdateProfile" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="UserId" />
+                    <input type="hidden" asp-for="RoleName" />
+                    <input type="file" id="avatarInput" name="AvatarFile" class="d-none" accept=".jpg,.jpeg,.png,.webp" />
+
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-bold small text-uppercase">Username</label>
+                            <input asp-for="UserName" class="form-control rounded-0 border-2 border-dark bg-light" readonly />
+                            <div class="form-text small">System immutable account handle.</div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-bold small text-uppercase">Email Address</label>
+                            <input asp-for="Email" class="form-control rounded-0 border-2 border-dark bg-light" readonly />
+                            <div class="form-text small">Used for primary account authentication.</div>
+                        </div>
+
+                        <!-- Personal Names (First and Last Name) -->
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-bold small text-uppercase">Personal First Name</label>
+                            <input asp-for="FirstName" id="inputFirstName" class="form-control rounded-0 border-2 border-dark" placeholder="e.g. MengZe" />
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-bold small text-uppercase">Personal Last Name</label>
+                            <input asp-for="LastName" id="inputLastName" class="form-control rounded-0 border-2 border-dark" placeholder="e.g. Yan" />
+                        </div>
+
+                        @if (Model.RoleName == "Seller")
+                        {
+                            @* Seller Exclusive: Shop / Store Name *@
+                            <div class="col-12">
+                                <div class="p-3 bg-light border border-2 border-dark" style="border-left: 4px solid var(--mondo-red, #d63021) !important;">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <label class="form-label fw-black text-uppercase m-0 d-flex align-items-center gap-2" style="letter-spacing:0.04em;">
+                                            <i class="bi bi-shop text-danger fs-5"></i>
+                                            <span>Merchant Shop Name (Storefront Display)</span>
+                                        </label>
+                                        <span class="badge bg-danger rounded-0 px-2 py-1 text-uppercase fw-bold" style="font-size:10px;">Seller Exclusive</span>
+                                    </div>
+                                    <input asp-for="ShopName" id="inputShopName" class="form-control rounded-0 border-2 border-dark" placeholder="e.g. Mondo Vinyl Vault, Abbey Road Acoustic Lab" />
+                                    <div class="form-text small mt-2 text-dark">
+                                        <strong>Storefront Display Rule:</strong> This unique shop name will appear on all your vinyl pressings in the storefront (e.g. <em>"Sold &amp; Shipped by: [Your Shop Name]"</em>), completely separated and distinct from your personal first/last name.
+                                    </div>
+                                </div>
+                            </div>
+                        }
+
+                        <div class="col-12">
+                            <label class="form-label fw-bold small text-uppercase">Phone Number (International / UK)</label>
+                            <input asp-for="PhoneNumber" class="form-control rounded-0 border-2 border-dark" placeholder="+44 20 7946 0919" />
+                            <div class="form-text small">Used for order delivery and acoustic shipment logistics notifications.</div>
+                        </div>
+                    </div>
+
+                    <div id="avatarClientError" class="text-danger small mt-2 d-none fw-bold"></div>
+
+                    <div class="mt-4 text-end">
+                        <button type="submit" id="saveProfileBtn" class="btn btn-dark rounded-0 fw-black px-4 py-2 text-uppercase" style="letter-spacing:0.04em;">
+                            Save Profile Details
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 2. PANE: Change Password -->
+            <div class="profile-content-pane bg-white p-4 p-md-5 border border-2 border-dark d-none"
+                 id="panePassword"
+                 style="box-shadow:0 12px 35px rgba(0,0,0,0.06);">
+                <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom border-2 border-dark">
+                    <div>
+                        <h3 class="fw-black text-uppercase m-0" style="letter-spacing:0.04em;">Change Password</h3>
+                        <div class="text-muted small mt-1">Cryptographic credential management with PBKDF2 hashing</div>
+                    </div>
+                    <span class="badge bg-danger rounded-0 px-3 py-2 text-uppercase small fw-bold">PBKDF2 Protection</span>
+                </div>
+
+                <form id="changePasswordForm" asp-controller="Account" asp-action="ChangePassword" method="post" novalidate>
+                    @Html.AntiForgeryToken()
+
+                    <!-- 1. Registered Email -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase" style="letter-spacing:0.04em;">Registered Email Address *</label>
+                        <input type="email" name="Email" id="changePasswordEmailInput" class="form-control rounded-0 border-2 border-dark" value="@Model.Email" required placeholder="name@example.com" autocomplete="email" />
+                        <div id="changePasswordEmailError" class="text-danger small mt-1 d-none fw-bold"></div>
+                        <div class="form-text small text-muted">Enter your registered email address to receive the verification code.</div>
+                    </div>
+
+                    <!-- 2. Current Password -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase" style="letter-spacing:0.04em;">Current Password *</label>
+                        <input type="password" name="OldPassword" id="currentPasswordInput" class="form-control rounded-0 border-2 border-dark" required autocomplete="current-password" placeholder="Enter current password" />
+                        <div id="currentPasswordError" class="text-danger small mt-1 d-none fw-bold"></div>
+                    </div>
+
+                    <!-- 3. New Password -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase" style="letter-spacing:0.04em;">New Password (8-20 characters) *</label>
+                        <input type="password" name="NewPassword" id="newPasswordInput" class="form-control rounded-0 border-2 border-dark" required autocomplete="new-password" placeholder="8-20 chars: uppercase, lowercase, numbers, symbols, NO spaces" />
+                        <div id="passwordHelpText" class="text-danger small mt-1 d-none fw-bold">
+                            Password must be between 8-20 characters, containing uppercase, lowercase, numbers, special characters, and NO spaces.
+                        </div>
+                    </div>
+
+                    <!-- 4. Confirm New Password -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase" style="letter-spacing:0.04em;">Confirm New Password *</label>
+                        <input type="password" name="ConfirmPassword" id="confirmPasswordInput" class="form-control rounded-0 border-2 border-dark" required autocomplete="new-password" placeholder="Re-enter new password" />
+                        <div id="confirmPasswordError" class="text-danger small mt-1 d-none fw-bold">
+                            The new password and confirmation password do not match.
+                        </div>
+                    </div>
+
+                    <!-- 5. Verification Code & Send Code Button -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold small text-uppercase" style="letter-spacing:0.04em;">Verification Code *</label>
+                        <div class="input-group">
+                            <input type="text" name="Code" id="changePasswordCodeInput" class="form-control rounded-0 border-2 border-dark p-2" placeholder="6-digit code" maxlength="6" autocomplete="one-time-code" required />
+                            <button type="button" id="btnSendChangePasswordCode" class="btn btn-dark rounded-0 fw-bold px-3 text-uppercase small" style="letter-spacing:0.04em; white-space:nowrap;">
+                                Send a verification code
+                            </button>
+                        </div>
+                        <div id="changePasswordCodeError" class="text-danger small mt-1 d-none fw-bold"></div>
+                        <div class="form-text small text-muted">A 6-digit code will be sent to your registered email (valid for 5 minutes).</div>
+                    </div>
+
+                    <!-- 6. Submit Button -->
+                    <div class="mt-4 text-end">
+                        <button type="submit" id="changePasswordBtn" class="btn btn-outline-dark rounded-0 fw-black px-4 py-2 text-uppercase" style="letter-spacing:0.04em;">
+                            Update Password
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Mondo Aesthetic Profile Vertical Sidebar Tabs */
+    .profile-sidebar-tab {
+        width: 100%;
+        color: #191919;
+        border-left: 4px solid transparent !important;
+        font-size: 0.88rem;
+        letter-spacing: 0.04em;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        cursor: pointer;
+    }
+    .profile-sidebar-tab:hover {
+        background-color: #f8f9fa;
+        color: var(--mondo-red, #d63021);
+        border-left-color: var(--mondo-red, #d63021) !important;
+    }
+    .profile-sidebar-tab.active {
+        background-color: #191919 !important;
+        color: #ffffff !important;
+        border-left-color: var(--mondo-red, #d63021) !important;
+    }
+    .profile-sidebar-tab.active i {
+        color: var(--mondo-red, #d63021) !important;
+    }
+</style>
+
+@section Scripts {
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // 1. Sidebar Tab Switching Logic
+        const tabButtons = document.querySelectorAll(".profile-sidebar-tab");
+        const panes = document.querySelectorAll(".profile-content-pane");
+
+        function switchTab(targetPaneId) {
+            tabButtons.forEach(btn => {
+                if (btn.getAttribute("data-target-pane") === targetPaneId) {
+                    btn.classList.add("active");
+                } else {
+                    btn.classList.remove("active");
+                }
+            });
+
+            panes.forEach(pane => {
+                if (pane.id === targetPaneId) {
+                    pane.classList.remove("d-none");
+                } else {
+                    pane.classList.add("d-none");
+                }
+            });
+        }
+
+        tabButtons.forEach(btn => {
+            btn.addEventListener("click", function () {
+                const target = this.getAttribute("data-target-pane");
+                switchTab(target);
+                if (history.replaceState) {
+                    history.replaceState(null, null, target === "panePassword" ? "#password" : "#info");
+                }
+            });
+        });
+
+        // Hash-based or query-parameter initial tab activation
+        if (window.location.hash === "#password" || '@ViewData["ActiveTab"]' === 'password') {
+            switchTab("panePassword");
+        }
+
+        // 2. Strict Password & Email Validation Rules
+        const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
+        const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z\d\s])[^\s]{8,20}$/;
+        const standardPasswordError = "Password must be between 8-20 characters, containing uppercase, lowercase, numbers, special characters, and NO spaces.";
+
+        const changePasswordEmailInput = document.getElementById("changePasswordEmailInput");
+        const changePasswordEmailError = document.getElementById("changePasswordEmailError");
+        const currentPasswordInput = document.getElementById("currentPasswordInput");
+        const currentPasswordError = document.getElementById("currentPasswordError");
+        const newPasswordInput = document.getElementById("newPasswordInput");
+        const confirmPasswordInput = document.getElementById("confirmPasswordInput");
+        const changePasswordCodeInput = document.getElementById("changePasswordCodeInput");
+        const changePasswordCodeError = document.getElementById("changePasswordCodeError");
+        const btnSendChangePasswordCode = document.getElementById("btnSendChangePasswordCode");
+        const passwordHelpText = document.getElementById("passwordHelpText");
+        const confirmPasswordError = document.getElementById("confirmPasswordError");
+        const changePasswordForm = document.getElementById("changePasswordForm");
+        const ajaxAlertBox = document.getElementById("ajaxAlertBox");
+
+        function showProfileAlert(isSuccess, htmlContent) {
+            ajaxAlertBox.classList.remove("d-none", "alert-success", "alert-danger");
+            ajaxAlertBox.classList.add(isSuccess ? "alert-success" : "alert-danger");
+            ajaxAlertBox.innerHTML = htmlContent;
+            window.scrollTo({ top: Math.max(0, ajaxAlertBox.offsetTop - 100), behavior: "smooth" });
+            if (window.autoDismissBannerAlert) {
+                window.autoDismissBannerAlert(ajaxAlertBox, 1800);
+            }
+        }
+
+        // 60-Second Cooldown Timer for Send Verification Code
+        let codeCooldownTimer = null;
+        function startCodeCountdown(seconds) {
+            let remaining = seconds;
+            btnSendChangePasswordCode.disabled = true;
+            btnSendChangePasswordCode.classList.add("disabled");
+            btnSendChangePasswordCode.textContent = "Resend in " + remaining + "s";
+
+            if (codeCooldownTimer) clearInterval(codeCooldownTimer);
+            codeCooldownTimer = setInterval(function () {
+                remaining -= 1;
+                if (remaining <= 0) {
+                    clearInterval(codeCooldownTimer);
+                    codeCooldownTimer = null;
+                    btnSendChangePasswordCode.disabled = false;
+                    btnSendChangePasswordCode.classList.remove("disabled");
+                    btnSendChangePasswordCode.textContent = "Send a verification code";
+                } else {
+                    btnSendChangePasswordCode.textContent = "Resend in " + remaining + "s";
+                }
+            }, 1000);
+        }
+
+        // Send Verification Code Button Click
+        if (btnSendChangePasswordCode) {
+            btnSendChangePasswordCode.addEventListener("click", function (e) {
+                e.preventDefault();
+                if (btnSendChangePasswordCode.disabled) return;
+
+                const email = (changePasswordEmailInput.value || "").trim();
+                if (!email || !emailRegex.test(email)) {
+                    changePasswordEmailError.textContent = "Please enter a valid email address.";
+                    changePasswordEmailError.classList.remove("d-none");
+                    changePasswordEmailInput.classList.add("is-invalid");
+                    changePasswordEmailInput.focus();
+                    return;
+                }
+                changePasswordEmailError.classList.add("d-none");
+                changePasswordEmailInput.classList.remove("is-invalid");
+
+                btnSendChangePasswordCode.disabled = true;
+                btnSendChangePasswordCode.textContent = "Sending...";
+
+                const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || "";
+                const formData = new URLSearchParams();
+                formData.append("email", email);
+
+                fetch("/Account/SendVerificationCode", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded",
+                        "RequestVerificationToken": token,
+                        "X-Requested-With": "XMLHttpRequest"
+                    },
+                    body: formData.toString()
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        showProfileAlert(true, "<strong>✔ Sent:</strong> " + data.message);
+                        startCodeCountdown(60);
+                        changePasswordCodeInput.focus();
+                    } else {
+                        showProfileAlert(false, "<strong>✖ Error:</strong> " + data.message);
+                        btnSendChangePasswordCode.disabled = false;
+                        btnSendChangePasswordCode.textContent = "Send a verification code";
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    showProfileAlert(false, "Unable to connect to server. Please try again.");
+                    btnSendChangePasswordCode.disabled = false;
+                    btnSendChangePasswordCode.textContent = "Send a verification code";
+                });
+            });
+        }
+
+        function validateEmailField() {
+            const val = (changePasswordEmailInput.value || "").trim();
+            if (!val || !emailRegex.test(val)) {
+                changePasswordEmailError.textContent = "Please enter a valid email address.";
+                changePasswordEmailError.classList.remove("d-none");
+                changePasswordEmailInput.classList.add("is-invalid");
+                return false;
+            }
+            changePasswordEmailError.classList.add("d-none");
+            changePasswordEmailInput.classList.remove("is-invalid");
+            return true;
+        }
+
+        function validateCurrentPasswordField() {
+            const val = currentPasswordInput.value || "";
+            if (!val.trim()) {
+                currentPasswordError.textContent = "Please enter your current password.";
+                currentPasswordError.classList.remove("d-none");
+                currentPasswordInput.classList.add("is-invalid");
+                return false;
+            }
+            currentPasswordError.classList.add("d-none");
+            currentPasswordInput.classList.remove("is-invalid");
+            return true;
+        }
+
+        function validateNewPassword() {
+            const val = newPasswordInput.value || "";
+            if (!passwordRegex.test(val)) {
+                passwordHelpText.textContent = standardPasswordError;
+                passwordHelpText.classList.remove("d-none");
+                newPasswordInput.classList.add("is-invalid");
+                return false;
+            } else {
+                passwordHelpText.classList.add("d-none");
+                newPasswordInput.classList.remove("is-invalid");
+                return true;
+            }
+        }
+
+        function validateConfirmPassword() {
+            if (newPasswordInput.value !== confirmPasswordInput.value) {
+                confirmPasswordError.classList.remove("d-none");
+                confirmPasswordInput.classList.add("is-invalid");
+                return false;
+            } else {
+                confirmPasswordError.classList.add("d-none");
+                confirmPasswordInput.classList.remove("is-invalid");
+                return true;
+            }
+        }
+
+        function validateCodeField() {
+            const val = (changePasswordCodeInput.value || "").trim();
+            if (!val || !/^\d{6}$/.test(val)) {
+                changePasswordCodeError.textContent = "Please enter the 6-digit numeric verification code.";
+                changePasswordCodeError.classList.remove("d-none");
+                changePasswordCodeInput.classList.add("is-invalid");
+                return false;
+            }
+            changePasswordCodeError.classList.add("d-none");
+            changePasswordCodeInput.classList.remove("is-invalid");
+            return true;
+        }
+
+        changePasswordEmailInput.addEventListener("input", validateEmailField);
+        currentPasswordInput.addEventListener("input", validateCurrentPasswordField);
+        newPasswordInput.addEventListener("input", validateNewPassword);
+        confirmPasswordInput.addEventListener("input", validateConfirmPassword);
+        changePasswordCodeInput.addEventListener("input", validateCodeField);
+
+        // 3. Change Password Form Submit with AJAX
+        changePasswordForm.addEventListener("submit", function (e) {
+            e.preventDefault();
+            const isEmailValid = validateEmailField();
+            const isCurrentValid = validateCurrentPasswordField();
+            const isPassValid = validateNewPassword();
+            const isConfirmValid = validateConfirmPassword();
+            const isCodeValid = validateCodeField();
+
+            if (!isEmailValid || !isCurrentValid || !isPassValid || !isConfirmValid || !isCodeValid) {
+                return;
+            }
+
+            const formData = new FormData(changePasswordForm);
+            fetch(changePasswordForm.action, {
+                method: "POST",
+                body: formData,
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest"
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    showProfileAlert(true, data.message || "Password changed successfully!");
+                    const originalEmail = changePasswordEmailInput.value;
+                    changePasswordForm.reset();
+                    changePasswordEmailInput.value = originalEmail;
+                    passwordHelpText.classList.add("d-none");
+                    confirmPasswordError.classList.add("d-none");
+                    changePasswordCodeError.classList.add("d-none");
+                    currentPasswordError.classList.add("d-none");
+                    changePasswordEmailError.classList.add("d-none");
+                    if (codeCooldownTimer) {
+                        clearInterval(codeCooldownTimer);
+                        codeCooldownTimer = null;
+                        btnSendChangePasswordCode.disabled = false;
+                        btnSendChangePasswordCode.classList.remove("disabled");
+                        btnSendChangePasswordCode.textContent = "Send a verification code";
+                    }
+                } else {
+                    showProfileAlert(false, data.message || standardPasswordError);
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                changePasswordForm.submit();
+            });
+        });
+
+        // 4. Avatar file selection preview and client validation (<= 2MB, JPG/PNG/WEBP)
+        const avatarInput = document.getElementById("avatarInput");
+        const avatarDisplay = document.getElementById("avatarDisplay");
+        const avatarClientError = document.getElementById("avatarClientError");
+
+        avatarInput.addEventListener("change", function () {
+            if (!this.files || this.files.length === 0) return;
+            const file = this.files[0];
+
+            if (file.size > 2 * 1024 * 1024) {
+                avatarClientError.textContent = "Avatar file size exceeds 2MB limit. Please choose a smaller image.";
+                avatarClientError.classList.remove("d-none");
+                this.value = "";
+                return;
+            }
+
+            const validTypes = ["image/jpeg", "image/png", "image/webp"];
+            if (!validTypes.includes(file.type)) {
+                avatarClientError.textContent = "Only JPG, PNG, and WEBP formats are accepted.";
+                avatarClientError.classList.remove("d-none");
+                this.value = "";
+                return;
+            }
+
+            avatarClientError.classList.add("d-none");
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                avatarDisplay.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // 5. Profile Form AJAX submission
+        const profileForm = document.getElementById("profileForm");
+        profileForm.addEventListener("submit", function (e) {
+            e.preventDefault();
+            const formData = new FormData(profileForm);
+
+            fetch(profileForm.action, {
+                method: "POST",
+                body: formData,
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest"
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    showProfileAlert(true, data.message || "Profile updated successfully!");
+
+                    // Real-time update top navbar display name & avatar
+                    if (data.displayName) {
+                        const navNameEl = document.querySelector(".nav-user-name");
+                        if (navNameEl) navNameEl.textContent = data.displayName;
+                    }
+                    if (data.avatarUrl) {
+                        const navAvatarEl = document.querySelector(".nav-user-avatar");
+                        if (navAvatarEl) navAvatarEl.src = data.avatarUrl;
+                        avatarDisplay.src = data.avatarUrl;
+                    }
+
+                    // Real-time update left sidebar display
+                    const sidebarDisplay = document.getElementById("sidebarDisplayName");
+                    const sidebarPersonal = document.getElementById("sidebarPersonalName");
+                    const shopInput = document.getElementById("inputShopName");
+                    const firstName = (document.getElementById("inputFirstName")?.value || "").trim();
+                    const lastName = (document.getElementById("inputLastName")?.value || "").trim();
+                    const fullPersonal = (firstName + " " + lastName).trim();
+
+                    if (shopInput) {
+                        const shopVal = shopInput.value.trim();
+                        if (shopVal && sidebarDisplay) {
+                            sidebarDisplay.textContent = shopVal;
+                        } else if (fullPersonal && sidebarDisplay) {
+                            sidebarDisplay.textContent = fullPersonal;
+                        }
+                        if (sidebarPersonal && fullPersonal) {
+                            sidebarPersonal.textContent = "Owner: " + fullPersonal;
+                        }
+                    } else if (sidebarDisplay && fullPersonal) {
+                        sidebarDisplay.textContent = fullPersonal;
+                    }
+                } else {
+                    showProfileAlert(false, data.message || "Failed to update profile.");
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                profileForm.submit();
+            });
+        });
+    });
+</script>
+}

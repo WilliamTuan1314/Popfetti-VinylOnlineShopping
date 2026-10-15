@@ -1,0 +1,390 @@
+﻿@model Popfetti.Models.ViewModels.SellerDashboardVM
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<ApplicationUser> UserManager
+@{
+    Layout = "_WorkspaceLayout";
+    ViewData["Title"] = "Seller Control Dashboard";
+    ViewData["ModuleTitle"] = "Dashboard";
+
+    string sellerName = "MERCHANT SELLER";
+    string sellerAvatar = "/images/avatar-seller.svg";
+    if (User.Identity?.IsAuthenticated == true)
+    {
+        var appUser = await UserManager.GetUserAsync(User);
+        if (appUser != null && !string.IsNullOrWhiteSpace(appUser.FullName))
+        {
+            sellerName = appUser.FullName;
+        }
+        else if (appUser != null && !string.IsNullOrWhiteSpace(appUser.UserName))
+        {
+            sellerName = appUser.UserName;
+        }
+        if (!string.IsNullOrWhiteSpace(appUser?.AvatarUrl))
+        {
+            sellerAvatar = appUser.AvatarUrl;
+        }
+    }
+}
+
+<!-- =========================================================================
+     TIER 1: WELCOME BANNER CARD (Aligned with specification)
+     ========================================================================= -->
+<div class="card rounded-0 border-2 border-dark mb-4 p-4 bg-white" style="box-shadow: 0 8px 24px rgba(0,0,0,0.04);">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <!-- Left Text -->
+        <div>
+            <h2 class="fw-black text-uppercase mb-2" style="font-weight:900; letter-spacing:0.04em;">
+                WELCOME, @sellerName.ToUpper()!
+            </h2>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-danger rounded-0 px-3 py-1 text-uppercase fw-bold" style="letter-spacing:0.06em; font-size:0.78rem;">
+                    Vinyl Seller
+                </span>
+                <span class="text-muted small">
+                    <i class="bi bi-shop me-1"></i>Official Merchant Portal &bull; Verified Merchant
+                </span>
+            </div>
+        </div>
+
+        <!-- Right Avatar -->
+        <div class="d-flex align-items-center">
+            <div class="position-relative">
+                <img src="@sellerAvatar" alt="@sellerName"
+                     class="rounded-circle border border-3 border-danger p-1 bg-white shadow-sm"
+                     style="width: 72px; height: 72px; object-fit: cover;" />
+                <span class="position-absolute bottom-0 end-0 bg-success border border-2 border-white rounded-circle p-2" title="Store Active"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================================
+     TIER 2: CORE METRIC CARDS (3 Columns Grid: grid-cols-3)
+     ========================================================================= -->
+<div class="row g-4 mb-4">
+    <!-- Metric 1: Active Listings -->
+    <div class="col-12 col-md-4">
+        <a asp-action="Catalog" asp-route-status="Active" class="text-decoration-none text-dark d-block h-100">
+            <div class="card h-100 rounded-0 border-2 border-dark p-4 bg-white text-center position-relative transition-hover"
+                 style="box-shadow: 0 8px 20px rgba(0,0,0,0.04);">
+                <div class="text-muted small text-uppercase fw-bold mb-1">Active Listings</div>
+                <div class="fs-1 fw-black text-dark" style="font-weight:900;">@Model.ActiveListingsCount</div>
+                <p class="small text-muted mb-0 mt-2">
+                    In-stock active vinyl pressings <i class="bi bi-arrow-right ms-1 text-danger"></i>
+                </p>
+            </div>
+        </a>
+    </div>
+
+    <!-- Metric 2: Pending Shipments -->
+    <div class="col-12 col-md-4">
+        <a asp-action="Fulfillment" asp-route-status="PendingShipment" class="text-decoration-none text-dark d-block h-100">
+            <div class="card h-100 rounded-0 border-2 @(Model.PendingShipmentsCount > 0 ? "border-warning" : "border-dark") p-4 bg-white text-center position-relative transition-hover"
+                 style="box-shadow: 0 8px 20px rgba(0,0,0,0.04);">
+                @if (Model.PendingShipmentsCount > 0)
+                {
+                    <div class="position-absolute top-0 end-0 bg-warning text-dark text-uppercase fw-black px-2 py-1 small" style="font-size:10px; letter-spacing:0.05em;">
+                        Awaiting Dispatch
+                    </div>
+                }
+                <div class="text-muted small text-uppercase fw-bold mb-1">Pending Shipments</div>
+                <div class="fs-1 fw-black @(Model.PendingShipmentsCount > 0 ? "text-warning" : "text-dark")" style="font-weight:900;">
+                    @Model.PendingShipmentsCount
+                </div>
+                <p class="small text-muted mb-0 mt-2">
+                    Acoustic packaging required <i class="bi bi-arrow-right ms-1 text-danger"></i>
+                </p>
+            </div>
+        </a>
+    </div>
+
+    <!-- Metric 3: Revenue Overview -->
+    <div class="col-12 col-md-4">
+        <div class="card h-100 rounded-0 border-2 border-dark p-4 bg-white text-center position-relative"
+             style="box-shadow: 0 8px 20px rgba(0,0,0,0.04);">
+            <div class="text-muted small text-uppercase fw-bold mb-1">Revenue Overview (&pound;)</div>
+            <div class="fs-1 fw-black" style="color:var(--mondo-red); font-weight:900;">&pound;@Model.TotalRevenue.ToString("N2")</div>
+            <p class="small text-muted mb-0 mt-2">
+                Today's Sales: <strong class="text-dark">&pound;@Model.TodaySales.ToString("N2")</strong>
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================================
+     TIER 3: ECHARTS DATA VISUALIZATION (Left 65% Line/Area + Right 35% Donut)
+     ========================================================================= -->
+<div class="row g-4 mb-4">
+    <!-- Left 65%: Shop Revenue & Units Trend (Dual-Axis Smooth Area Chart) -->
+    <div class="col-12 col-lg-8">
+        <div class="card rounded-0 border-2 border-dark bg-white p-4 h-100" style="box-shadow: 0 8px 24px rgba(0,0,0,0.04);">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="fw-black text-uppercase m-0" style="font-weight:900;">Shop Revenue &amp; Units Sold Trend</h5>
+                    <div class="text-muted small">Daily net merchant sales (&pound;) and vinyl pressings fulfilled (30 Days)</div>
+                </div>
+                <span class="badge bg-dark rounded-0 px-3 py-1 text-uppercase fw-bold small">Performance Matrix</span>
+            </div>
+            <!-- EChart Container -->
+            <div id="sellerRevenueTrendChart" style="width: 100%; height: 350px;"></div>
+        </div>
+    </div>
+
+    <!-- Right 35%: Shop Inventory Health & Status Distribution (Donut Chart) -->
+    <div class="col-12 col-lg-4">
+        <div class="card rounded-0 border-2 border-dark bg-white p-4 h-100" style="box-shadow: 0 8px 24px rgba(0,0,0,0.04);">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="fw-black text-uppercase m-0" style="font-weight:900;">Inventory Health &amp; SKU Status</h5>
+                    <div class="text-muted small">Active, low stock alerts, sold out, and draft items</div>
+                </div>
+            </div>
+            <!-- EChart Container -->
+            <div id="sellerInventoryPieChart" style="width: 100%; height: 350px;"></div>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================================
+     SUPPLEMENTARY: RECENT ORDERS & CATALOG LISTINGS
+     ========================================================================= -->
+<div class="row g-4">
+    <!-- Recent Fulfillment Orders -->
+    <div class="col-12 col-lg-6">
+        <div class="card rounded-0 border-2 border-dark bg-white p-4 h-100" style="box-shadow:0 8px 24px rgba(0,0,0,0.04);">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-black text-uppercase m-0">Recent Shop Orders</h5>
+                <a asp-action="Fulfillment" class="small fw-bold text-danger text-uppercase">Fulfill All &rarr;</a>
+            </div>
+            @if (Model.RecentOrders.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle small mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Order #</th>
+                                <th>Customer</th>
+                                <th>Total</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var o in Model.RecentOrders)
+                            {
+                                <tr>
+                                    <td class="fw-bold">@o.OrderNo</td>
+                                    <td>@(o.Buyer?.FullName ?? o.ReceiverName)</td>
+                                    <td class="fw-bold" style="color:var(--mondo-red);">&pound;@o.TotalAmount.ToString("0.00")</td>
+                                    <td>
+                                        <span class="badge @(o.Status == "Completed" ? "bg-success" : (o.Status == "Shipped" ? "bg-primary" : "bg-warning text-dark")) rounded-0 text-uppercase">
+                                            @o.Status
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <a asp-action="Fulfillment" asp-route-q="@o.OrderNo" class="btn btn-sm btn-dark rounded-0 fw-bold px-2 py-1">View</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="p-4 text-center text-muted bg-light border border-dashed">
+                    No orders awaiting fulfillment.
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Recent Vinyl Catalog Pressings -->
+    <div class="col-12 col-lg-6">
+        <div class="card rounded-0 border-2 border-dark bg-white p-4 h-100" style="box-shadow:0 8px 24px rgba(0,0,0,0.04);">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-black text-uppercase m-0">Recent Vinyl Releases</h5>
+                <a asp-action="Catalog" class="small fw-bold text-danger text-uppercase">Catalog &rarr;</a>
+            </div>
+            @if (Model.RecentListings.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle small mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Cover</th>
+                                <th>Title</th>
+                                <th>Stock</th>
+                                <th>Price</th>
+                                <th>Audit</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var v in Model.RecentListings)
+                            {
+                                <tr>
+                                    <td style="width:45px;">
+                                        <img src="@(string.IsNullOrEmpty(v.CoverImage) ? "/images/popfetti-logo.png" : v.CoverImage)"
+                                             class="border border-1 border-dark object-fit-cover" style="width:36px; height:36px;" />
+                                    </td>
+                                    <td>
+                                        <div class="fw-bold">@v.Title</div>
+                                        <div class="text-muted" style="font-size:11px;">@(v.Genre?.GenreName ?? "Vinyl")</div>
+                                    </td>
+                                    <td>
+                                        <span class="badge @(v.Stock > 5 ? "bg-light text-dark border" : (v.Stock > 0 ? "bg-warning text-dark" : "bg-danger")) rounded-0">
+                                            @v.Stock in stock
+                                        </span>
+                                    </td>
+                                    <td class="fw-bold" style="color:var(--mondo-red);">&pound;@v.Price.ToString("0.00")</td>
+                                    <td>
+                                        <span class="badge @(v.AuditStatus == "Approved" ? "bg-success" : (v.AuditStatus == "Rejected" ? "bg-danger" : "bg-secondary")) rounded-0 text-uppercase">
+                                            @v.AuditStatus
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="p-4 text-center text-muted bg-light border border-dashed">
+                    No vinyl listings in store. Add your first release!
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // 1. Dual-Axis Revenue and Units Sold Trend Chart
+            const trendDom = document.getElementById('sellerRevenueTrendChart');
+            if (trendDom) {
+                const trendChart = echarts.init(trendDom);
+                const dates = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TrendDates));
+                const revData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DailyRevenue));
+                const unitData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DailyUnits));
+
+                const trendOption = {
+                    tooltip: {
+                        trigger: 'axis',
+                        axisPointer: { type: 'cross', crossStyle: { color: '#999' } }
+                    },
+                    legend: {
+                        data: ['Daily Revenue (£)', 'Vinyl Units Sold'],
+                        top: 0,
+                        textStyle: { fontWeight: 'bold' }
+                    },
+                    grid: {
+                        left: '3%',
+                        right: '4%',
+                        bottom: '3%',
+                        containLabel: true
+                    },
+                    xAxis: [{
+                        type: 'category',
+                        data: dates,
+                        axisPointer: { type: 'shadow' },
+                        axisLine: { lineStyle: { color: '#191919', width: 2 } }
+                    }],
+                    yAxis: [
+                        {
+                            type: 'value',
+                            name: 'Revenue (£)',
+                            axisLabel: { formatter: '£{value}' },
+                            splitLine: { lineStyle: { type: 'dashed', color: '#eeeeee' } }
+                        },
+                        {
+                            type: 'value',
+                            name: 'Units',
+                            minInterval: 1,
+                            splitLine: { show: false }
+                        }
+                    ],
+                    series: [
+                        {
+                            name: 'Daily Revenue (£)',
+                            type: 'line',
+                            smooth: true,
+                            yAxisIndex: 0,
+                            data: revData,
+                            lineStyle: { width: 3, color: '#d63021' },
+                            itemStyle: { color: '#d63021' },
+                            areaStyle: {
+                                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                    { offset: 0, color: 'rgba(214, 48, 33, 0.45)' },
+                                    { offset: 1, color: 'rgba(214, 48, 33, 0.02)' }
+                                ])
+                            }
+                        },
+                        {
+                            name: 'Vinyl Units Sold',
+                            type: 'line',
+                            smooth: true,
+                            yAxisIndex: 1,
+                            data: unitData,
+                            lineStyle: { width: 2, color: '#191919' },
+                            itemStyle: { color: '#191919' }
+                        }
+                    ]
+                };
+                trendChart.setOption(trendOption);
+                window.addEventListener('resize', () => trendChart.resize());
+            }
+
+            // 2. Inventory Health Donut Chart
+            const pieDom = document.getElementById('sellerInventoryPieChart');
+            if (pieDom) {
+                const pieChart = echarts.init(pieDom);
+                const rawHealthData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.InventoryHealth));
+                const healthData = (rawHealthData || []).map(item => ({
+                    name: item.name || item.Name,
+                    value: Number(item.value !== undefined ? item.value : item.Value)
+                }));
+
+                const pieOption = {
+                    tooltip: {
+                        trigger: 'item',
+                        formatter: '{b}: {c} SKU ({d}%)'
+                    },
+                    legend: {
+                        bottom: '0',
+                        left: 'center',
+                        textStyle: { fontSize: 11 }
+                    },
+                    color: ['#10b981', '#f59e0b', '#ef4444', '#6b7280', '#1f2937'],
+                    series: [
+                        {
+                            name: 'Inventory Health',
+                            type: 'pie',
+                            radius: ['45%', '70%'],
+                            avoidLabelOverlap: false,
+                            itemStyle: {
+                                borderRadius: 4,
+                                borderColor: '#fff',
+                                borderWidth: 2
+                            },
+                            label: { show: false, position: 'center' },
+                            emphasis: {
+                                label: {
+                                    show: true,
+                                    fontSize: 14,
+                                    fontWeight: 'bold',
+                                    formatter: '{b}\n{c} SKUs'
+                                }
+                            },
+                            labelLine: { show: false },
+                            data: healthData
+                        }
+                    ]
+                };
+                pieChart.setOption(pieOption);
+                window.addEventListener('resize', () => pieChart.resize());
+            }
+        });
+    </script>
+}

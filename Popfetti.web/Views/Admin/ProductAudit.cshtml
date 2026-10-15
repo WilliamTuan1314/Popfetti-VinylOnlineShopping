@@ -1,0 +1,684 @@
+@model Popfetti.Models.ViewModels.ProductAuditVM
+@{
+    Layout = "_WorkspaceLayout";
+    ViewData["Title"] = "Product Approval Management";
+    ViewData["ModuleTitle"] = "Product Approval Management";
+}
+
+<div class="w-100">
+    <div id="auditAlertBox" class="alert d-none rounded-0 border-2 border-dark mb-4 fw-bold"></div>
+
+    <!-- Filter & Search Controls -->
+    <div class="bg-white p-4 border border-2 border-dark mb-4" style="box-shadow:0 8px 24px rgba(0,0,0,0.04);">
+        <form method="get" asp-action="ProductAudit" class="row g-3 align-items-end" id="filterForm">
+            <div class="col-12 col-md-4">
+                <label class="form-label fw-bold small text-uppercase">Keyword Search</label>
+                <input type="text" name="q" value="@Model.SearchTerm" class="form-control rounded-0 border-2 border-dark" placeholder="Title, artist, composer, label..." />
+            </div>
+
+            <div class="col-6 col-md-2">
+                <label class="form-label fw-bold small text-uppercase">Audit Status</label>
+                <select name="status" class="form-select rounded-0 border-2 border-dark">
+                    <option value="All" selected="@(Model.AuditStatus == "All")">All Statuses</option>
+                    <option value="Pending" selected="@(Model.AuditStatus == "Pending")">Pending</option>
+                    <option value="Approved" selected="@(Model.AuditStatus == "Approved")">Approved</option>
+                    <option value="Rejected" selected="@(Model.AuditStatus == "Rejected")">Rejected</option>
+                </select>
+            </div>
+
+            <div class="col-6 col-md-2">
+                <label class="form-label fw-bold small text-uppercase">Genre</label>
+                <select name="genreId" class="form-select rounded-0 border-2 border-dark">
+                    <option value="">All Genres</option>
+                    @foreach (var g in Model.Genres)
+                    {
+                        <option value="@g.Id" selected="@(Model.GenreId == g.Id)">@g.GenreName</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-6 col-md-2">
+                <label class="form-label fw-bold small text-uppercase">Per Page</label>
+                <select name="pageSize" class="form-select rounded-0 border-2 border-dark" onchange="this.form.submit()">
+                    <option value="20" selected="@(Model.PageSize == 20)">20 per page</option>
+                    <option value="30" selected="@(Model.PageSize == 30)">30 per page</option>
+                    <option value="50" selected="@(Model.PageSize == 50)">50 per page</option>
+                </select>
+            </div>
+
+            <div class="col-6 col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-dark rounded-0 fw-bold w-100 text-uppercase">
+                    Filter
+                </button>
+                <a asp-action="ProductAudit" class="btn btn-outline-secondary rounded-0 fw-bold text-uppercase">
+                    Reset
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Batch Decision Bar -->
+    <div class="bg-light p-3 border border-2 border-dark mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="form-check m-0">
+                <input class="form-check-input rounded-0 border-2 border-dark" type="checkbox" id="selectAllCheckbox">
+                <label class="form-check-label fw-bold small text-uppercase" for="selectAllCheckbox">
+                    Select All Visible (<span id="selectedCount">0</span> selected)
+                </label>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" id="batchApproveBtn" class="btn btn-success btn-sm rounded-0 fw-black text-uppercase px-3" disabled>
+                <i class="bi bi-check-circle me-1"></i>Batch Approve
+            </button>
+            <button type="button" id="batchRejectBtn" class="btn btn-danger btn-sm rounded-0 fw-black text-uppercase px-3" disabled>
+                <i class="bi bi-x-circle me-1"></i>Batch Reject
+            </button>
+        </div>
+    </div>
+
+    <!-- Table of Products -->
+    @if (Model.Items.Count == 0)
+    {
+        <div class="bg-white p-5 border border-2 border-dark text-center my-4">
+            <h4 class="fw-black text-uppercase">No Vinyl Listings Found</h4>
+            <p class="text-muted">No vinyl records matched your current query criteria.</p>
+        </div>
+    }
+    else
+    {
+        <div class="bg-white border border-2 border-dark mb-4" style="box-shadow:0 8px 24px rgba(0,0,0,0.04);">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-dark text-uppercase small">
+                        <tr>
+                            <th style="width:40px;"></th>
+                            <th style="width:80px;">Cover</th>
+                            <th>Title &amp; Artist</th>
+                            <th>Genre &amp; Format</th>
+                            <th>Condition</th>
+                            <th>Price</th>
+                            <th>Stock</th>
+                            <th>Seller</th>
+                            <th>Audit Status</th>
+                            <th class="text-end" style="min-width:180px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr id="row-@item.Id">
+                                <td>
+                                    <input type="checkbox" class="form-check-input rounded-0 border-2 border-dark item-checkbox" value="@item.Id" />
+                                </td>
+                                <td>
+                                    <img src="@(string.IsNullOrEmpty(item.CoverImage) ? "https://mondoshop.com/cdn/shop/files/Record_Shop_Homepage-Hero_1920x1080_1_1920x640_crop_center.progressive.jpg?v=1619629172" : item.CoverImage)"
+                                         alt="@item.Title"
+                                         class="border border-1 border-dark object-fit-cover"
+                                         style="width:55px; height:55px;" />
+                                </td>
+                                <td>
+                                    <div class="fw-black text-uppercase">@item.Title</div>
+                                    <div class="text-muted small">@item.Artist</div>
+                                    @if (!string.IsNullOrWhiteSpace(item.AuditReason))
+                                    {
+                                        <div class="text-danger small mt-1">
+                                            <strong>Audit Reason:</strong> @item.AuditReason
+                                        </div>
+                                    }
+                                </td>
+                                <td>
+                                    <div><span class="badge bg-light text-dark border border-dark rounded-0">@item.Genre?.GenreName</span></div>
+                                    <small class="text-muted">@item.VinylType?.TypeName</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary rounded-0">@(string.IsNullOrWhiteSpace(item.Property) ? "Mint (10)" : item.Property)</span>
+                                </td>
+                                <td class="fw-bold">&pound;@item.Price.ToString("N2")</td>
+                                <td>
+                                    @if (item.Stock > 0)
+                                    {
+                                        <span class="badge bg-success rounded-0">@item.Stock in stock</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger rounded-0">Out of Stock</span>
+                                    }
+                                </td>
+                                <td class="small">
+                                    <div class="fw-bold">@(item.Seller?.UserName?.Split('@')[0] ?? "Seller")</div>
+                                    <div class="text-muted" style="font-size:11px;">@item.Seller?.Email</div>
+                                </td>
+                                <td>
+                                    <span class="badge @(item.AuditStatus == "Approved" ? "bg-success" : (item.AuditStatus == "Rejected" ? "bg-danger" : "bg-warning text-dark")) rounded-0 fw-bold px-2 py-1 text-uppercase" id="status-badge-@item.Id">
+                                        @item.AuditStatus
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-flex justify-content-end gap-1">
+                                        <button type="button" class="btn btn-sm btn-outline-dark rounded-0 inspect-btn"
+                                                data-id="@item.Id"
+                                                data-title="@item.Title"
+                                                data-artist="@item.Artist"
+                                                data-composer="@item.Composer"
+                                                data-label="@item.Label"
+                                                data-genre="@item.Genre?.GenreName"
+                                                data-type="@item.VinylType?.TypeName"
+                                                data-condition="@item.Property"
+                                                data-price="@item.Price"
+                                                data-stock="@item.Stock"
+                                                data-seller="@item.Seller?.UserName"
+                                                data-cover="@item.CoverImage"
+                                                data-desc="@item.Description"
+                                                data-tracklist="@item.Tracklist"
+                                                data-status="@item.AuditStatus"
+                                                data-reason="@item.AuditReason">
+                                            Inspect
+                                        </button>
+                                        @if (item.AuditStatus != "Approved")
+                                        {
+                                            <button type="button" class="btn btn-sm btn-success rounded-0 approve-btn" data-id="@item.Id">
+                                                Approve
+                                            </button>
+                                        }
+                                        @if (item.AuditStatus != "Rejected")
+                                        {
+                                            <button type="button" class="btn btn-sm btn-danger rounded-0 reject-btn" data-id="@item.Id">
+                                                Reject
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Pagination (Always visible) -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-3 border-top border-dark">
+            <div class="small text-muted fw-bold">
+                @if (Model.TotalItems > 0)
+                {
+                    <span>Showing @(((Model.PageIndex - 1) * Model.PageSize) + 1) to @(Math.Min(Model.PageIndex * Model.PageSize, Model.TotalItems)) of @Model.TotalItems catalog items</span>
+                }
+                else
+                {
+                    <span>Showing 0 to 0 of 0 catalog items</span>
+                }
+            </div>
+            <nav aria-label="Catalog Audit Pagination">
+                <ul class="pagination pagination-sm m-0">
+                    <li class="page-item @(Model.PageIndex <= 1 ? "disabled" : "")">
+                        <a class="page-link rounded-0 border-dark text-dark"
+                           asp-action="ProductAudit"
+                           asp-route-page="@(Model.PageIndex - 1)"
+                           asp-route-pageSize="@Model.PageSize"
+                           asp-route-q="@Model.SearchTerm"
+                           asp-route-status="@Model.AuditStatus"
+                           asp-route-genreId="@Model.GenreId"
+                           asp-route-typeId="@Model.TypeId">&laquo; Prev</a>
+                    </li>
+                    @for (int p = 1; p <= Math.Max(1, Model.TotalPages); p++)
+                    {
+                        <li class="page-item @(p == Model.PageIndex ? "active" : "")">
+                            <a class="page-link rounded-0 border-dark text-dark @(p == Model.PageIndex ? "bg-dark text-white fw-bold" : "")"
+                               asp-action="ProductAudit"
+                               asp-route-page="@p"
+                               asp-route-pageSize="@Model.PageSize"
+                               asp-route-q="@Model.SearchTerm"
+                               asp-route-status="@Model.AuditStatus"
+                               asp-route-genreId="@Model.GenreId"
+                               asp-route-typeId="@Model.TypeId">@p</a>
+                        </li>
+                    }
+                    <li class="page-item @(Model.PageIndex >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link rounded-0 border-dark text-dark"
+                           asp-action="ProductAudit"
+                           asp-route-page="@(Model.PageIndex + 1)"
+                           asp-route-pageSize="@Model.PageSize"
+                           asp-route-q="@Model.SearchTerm"
+                           asp-route-status="@Model.AuditStatus"
+                           asp-route-genreId="@Model.GenreId"
+                           asp-route-typeId="@Model.TypeId">Next &raquo;</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+</div>
+
+<!-- Modal: Product Inspection Drawer -->
+<div class="modal fade" id="inspectModal" tabindex="-1" aria-labelledby="inspectModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content rounded-0 border border-3 border-dark">
+            <div class="modal-header border-bottom border-2 border-dark bg-light">
+                <h5 class="modal-title fw-black text-uppercase m-0" id="inspectModalLabel">Acoustic Listing Inspection</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="row g-4">
+                    <div class="col-12 col-md-5 text-center">
+                        <img id="modalCover" src="" alt="Album Cover" class="img-fluid border border-2 border-dark shadow-sm mb-3" style="max-height:260px;" />
+                        <div class="bg-light p-3 border border-dark text-start small">
+                            <div><strong>Seller Account:</strong> <span id="modalSeller"></span></div>
+                            <div><strong>Pricing:</strong> &pound;<span id="modalPrice"></span></div>
+                            <div><strong>Stock:</strong> <span id="modalStock"></span> units</div>
+                            <div><strong>Condition Grading:</strong> <span id="modalCondition"></span></div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-7">
+                        <h4 class="fw-black text-uppercase m-0" id="modalTitle"></h4>
+                        <div class="fs-6 text-muted mb-3" id="modalArtist"></div>
+
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <span class="badge bg-dark rounded-0" id="modalGenre"></span>
+                            <span class="badge bg-secondary rounded-0" id="modalType"></span>
+                            <span class="badge rounded-0" id="modalStatusBadge"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="fw-bold small text-uppercase">Composer &amp; Record Label</label>
+                            <div class="small text-muted"><span id="modalComposer"></span> &bull; <span id="modalLabel"></span></div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="fw-bold small text-uppercase">Description</label>
+                            <p class="small text-muted" id="modalDesc"></p>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="fw-bold small text-uppercase">Tracklist</label>
+                            <pre class="bg-light p-2 border border-dark small text-muted" id="modalTracklist" style="max-height:120px; overflow-y:auto;"></pre>
+                        </div>
+
+                        <div id="modalReasonWrap" class="mb-3 d-none">
+                            <label class="fw-bold small text-uppercase text-danger">Rejection Reason</label>
+                            <div class="alert alert-danger rounded-0 border-2 border-danger p-2 small m-0" id="modalReason"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-top border-2 border-dark bg-light">
+                <button type="button" class="btn btn-outline-dark rounded-0 fw-bold text-uppercase" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Single Reject Reason -->
+<div class="modal fade" id="rejectReasonModal" tabindex="-1" aria-labelledby="rejectReasonModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-0 border border-3 border-dark">
+            <div class="modal-header border-bottom border-2 border-dark bg-light">
+                <h5 class="modal-title fw-black text-uppercase m-0 text-danger" id="rejectReasonModalLabel">Reject Listing Submission</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="small text-muted">A valid audit reason is required for seller re-submission transparency:</p>
+                <input type="hidden" id="singleRejectId" />
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-uppercase">Rejection Reason (audit_reason) *</label>
+                    <textarea id="singleRejectReason" class="form-control rounded-0 border-2 border-dark" rows="3" placeholder="e.g. Incomplete tracklist, pricing irregularity, or copyright guideline violation..."></textarea>
+                    <div id="singleRejectError" class="text-danger small mt-1 d-none fw-bold">Please specify a rejection reason.</div>
+                </div>
+            </div>
+            <div class="modal-footer border-top border-2 border-dark bg-light">
+                <button type="button" class="btn btn-outline-dark rounded-0 fw-bold text-uppercase" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="confirmSingleRejectBtn" class="btn btn-danger rounded-0 fw-black text-uppercase">Confirm Rejection</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Batch Reject Reason -->
+<div class="modal fade" id="batchRejectModal" tabindex="-1" aria-labelledby="batchRejectModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-0 border border-3 border-dark">
+            <div class="modal-header border-bottom border-2 border-dark bg-light">
+                <h5 class="modal-title fw-black text-uppercase m-0 text-danger" id="batchRejectModalLabel">Batch Reject Selected Listings</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="small text-muted">Specify the audit rejection reason for the selected products:</p>
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-uppercase">Rejection Reason (audit_reason) *</label>
+                    <textarea id="batchRejectReason" class="form-control rounded-0 border-2 border-dark" rows="3" placeholder="e.g. Batch compliance check failure: audio preview missing or incorrect grading"></textarea>
+                    <div id="batchRejectError" class="text-danger small mt-1 d-none fw-bold">Please specify a rejection reason.</div>
+                </div>
+            </div>
+            <div class="modal-footer border-top border-2 border-dark bg-light">
+                <button type="button" class="btn btn-outline-dark rounded-0 fw-bold text-uppercase" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="confirmBatchRejectBtn" class="btn btn-danger rounded-0 fw-black text-uppercase">Execute Batch Rejection</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@Html.AntiForgeryToken()
+
+@section Scripts {
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || "";
+        const alertBox = document.getElementById("auditAlertBox");
+
+        function showAlert(msg, isSuccess) {
+            alertBox.classList.remove("d-none", "alert-success", "alert-danger");
+            alertBox.classList.add(isSuccess ? "alert-success" : "alert-danger");
+            alertBox.textContent = msg;
+            window.scrollTo({ top: alertBox.offsetTop - 80, behavior: "smooth" });
+            if (window.autoDismissBannerAlert) {
+                window.autoDismissBannerAlert(alertBox, 1800);
+            }
+        }
+
+        // 1. Inspect Modal
+        const inspectModal = new bootstrap.Modal(document.getElementById("inspectModal"));
+        document.querySelectorAll(".inspect-btn").forEach(btn => {
+            btn.addEventListener("click", function () {
+                const d = this.dataset;
+                document.getElementById("modalTitle").textContent = d.title || "N/A";
+                document.getElementById("modalArtist").textContent = d.artist ? "by " + d.artist : "";
+                document.getElementById("modalGenre").textContent = d.genre || "Uncategorized";
+                document.getElementById("modalType").textContent = d.type || "Vinyl";
+                document.getElementById("modalPrice").textContent = parseFloat(d.price || 0).toFixed(2);
+                document.getElementById("modalStock").textContent = d.stock || 0;
+                document.getElementById("modalSeller").textContent = d.seller || "Popfetti Seller";
+                document.getElementById("modalCondition").textContent = d.condition || "Mint (10)";
+                document.getElementById("modalComposer").textContent = d.composer || "N/A";
+                document.getElementById("modalLabel").textContent = d.label || "Independent";
+                document.getElementById("modalDesc").textContent = d.desc || "No description provided.";
+                document.getElementById("modalTracklist").textContent = d.tracklist || "No tracklist recorded.";
+
+                const coverEl = document.getElementById("modalCover");
+                coverEl.src = d.cover || "https://mondoshop.com/cdn/shop/files/Record_Shop_Homepage-Hero_1920x1080_1_1920x640_crop_center.progressive.jpg?v=1619629172";
+
+                const badge = document.getElementById("modalStatusBadge");
+                badge.textContent = d.status;
+                badge.className = "badge rounded-0 " + (d.status === "Approved" ? "bg-success" : (d.status === "Rejected" ? "bg-danger" : "bg-warning text-dark"));
+
+                const reasonWrap = document.getElementById("modalReasonWrap");
+                if (d.reason) {
+                    reasonWrap.classList.remove("d-none");
+                    document.getElementById("modalReason").textContent = d.reason;
+                } else {
+                    reasonWrap.classList.add("d-none");
+                }
+
+                inspectModal.show();
+            });
+        });
+
+        // 2. Single Approve
+        document.querySelectorAll(".approve-btn").forEach(btn => {
+            btn.addEventListener("click", async function () {
+                if (this.disabled) return;
+                const id = this.dataset.id;
+                const origHtml = this.innerHTML;
+                this.disabled = true;
+                this.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Approving...';
+
+                const form = new FormData();
+                form.append("id", id);
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+                try {
+                    const res = await fetch("/Admin/ApproveProduct", {
+                        method: "POST",
+                        body: form,
+                        headers: {
+                            "RequestVerificationToken": token,
+                            "X-Requested-With": "XMLHttpRequest"
+                        },
+                        signal: controller.signal
+                    });
+                    clearTimeout(timeoutId);
+
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const data = await res.json();
+
+                    if (data.success) {
+                        if (window.showAlertModal) {
+                            await window.showAlertModal(data.message, "Listing Approved", "bi bi-check-circle-fill text-success", 1500);
+                        } else {
+                            showAlert(data.message, true);
+                            await new Promise(r => setTimeout(r, 1500));
+                        }
+                        location.reload();
+                    } else {
+                        this.disabled = false;
+                        this.innerHTML = origHtml;
+                        if (window.showAlertModal) {
+                            window.showAlertModal(data.message || "Failed to approve listing.", "Approval Failed", "bi bi-exclamation-octagon-fill text-danger", 2500);
+                        } else {
+                            showAlert(data.message, false);
+                        }
+                    }
+                } catch (err) {
+                    clearTimeout(timeoutId);
+                    this.disabled = false;
+                    this.innerHTML = origHtml;
+                    const isTimeout = err.name === 'AbortError';
+                    const msg = isTimeout ? "The request timed out. Please refresh to verify status." : "Network error during product approval.";
+                    if (window.showAlertModal) {
+                        window.showAlertModal(msg, isTimeout ? "Request Timeout" : "Network Error", isTimeout ? "bi bi-clock-history text-warning" : "bi bi-wifi-off text-danger", 2500);
+                    } else {
+                        showAlert(msg, false);
+                    }
+                }
+            });
+        });
+
+        // 3. Single Reject Modal
+        const rejectModalEl = document.getElementById("rejectReasonModal");
+        const rejectModal = new bootstrap.Modal(rejectModalEl);
+        document.querySelectorAll(".reject-btn").forEach(btn => {
+            btn.addEventListener("click", function () {
+                document.getElementById("singleRejectId").value = this.dataset.id;
+                document.getElementById("singleRejectReason").value = "";
+                document.getElementById("singleRejectError").classList.add("d-none");
+                rejectModal.show();
+            });
+        });
+
+        document.getElementById("confirmSingleRejectBtn").addEventListener("click", async function () {
+            if (this.disabled) return;
+            const id = document.getElementById("singleRejectId").value;
+            const reason = document.getElementById("singleRejectReason").value.trim();
+            if (!reason) {
+                document.getElementById("singleRejectError").classList.remove("d-none");
+                return;
+            }
+
+            const origHtml = this.innerHTML;
+            this.disabled = true;
+            this.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Rejecting...';
+
+            const form = new FormData();
+            form.append("id", id);
+            form.append("reason", reason);
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+            try {
+                const res = await fetch("/Admin/RejectProduct", {
+                    method: "POST",
+                    body: form,
+                    headers: {
+                        "RequestVerificationToken": token,
+                        "X-Requested-With": "XMLHttpRequest"
+                    },
+                    signal: controller.signal
+                });
+                clearTimeout(timeoutId);
+
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+
+                rejectModal.hide();
+                setTimeout(() => {
+                    document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+                    document.body.classList.remove('modal-open');
+                    document.body.style.removeProperty('padding-right');
+                }, 200);
+
+                if (data.success) {
+                    if (window.showAlertModal) {
+                        await window.showAlertModal(data.message, "Listing Rejected", "bi bi-exclamation-triangle-fill text-danger", 1500);
+                    } else {
+                        showAlert(data.message, true);
+                        await new Promise(r => setTimeout(r, 1500));
+                    }
+                    location.reload();
+                } else {
+                    this.disabled = false;
+                    this.innerHTML = origHtml;
+                    if (window.showAlertModal) {
+                        window.showAlertModal(data.message || "Failed to reject listing.", "Rejection Error", "bi bi-exclamation-octagon-fill text-danger", 2500);
+                    } else {
+                        showAlert(data.message, false);
+                    }
+                }
+            } catch (err) {
+                clearTimeout(timeoutId);
+                this.disabled = false;
+                this.innerHTML = origHtml;
+                rejectModal.hide();
+                const isTimeout = err.name === 'AbortError';
+                const msg = isTimeout ? "The request timed out. Please refresh to verify status." : "Network error during product rejection.";
+                if (window.showAlertModal) {
+                    window.showAlertModal(msg, isTimeout ? "Request Timeout" : "Network Error", isTimeout ? "bi bi-clock-history text-warning" : "bi bi-wifi-off text-danger", 2500);
+                } else {
+                    showAlert(msg, false);
+                }
+            }
+        });
+
+        // 4. Batch Actions
+        const selectAll = document.getElementById("selectAllCheckbox");
+        const checkboxes = document.querySelectorAll(".item-checkbox");
+        const selectedCount = document.getElementById("selectedCount");
+        const batchApproveBtn = document.getElementById("batchApproveBtn");
+        const batchRejectBtn = document.getElementById("batchRejectBtn");
+
+        function updateSelection() {
+            const selected = Array.from(checkboxes).filter(c => c.checked).map(c => parseInt(c.value));
+            selectedCount.textContent = selected.length;
+            batchApproveBtn.disabled = selected.length === 0;
+            batchRejectBtn.disabled = selected.length === 0;
+        }
+
+        if (selectAll) {
+            selectAll.addEventListener("change", function () {
+                checkboxes.forEach(c => c.checked = selectAll.checked);
+                updateSelection();
+            });
+        }
+
+        checkboxes.forEach(c => c.addEventListener("change", updateSelection));
+
+        batchApproveBtn.addEventListener("click", function () {
+            const selected = Array.from(checkboxes).filter(c => c.checked).map(c => parseInt(c.value));
+            if (!selected.length) return;
+
+            window.showConfirmDialog({
+                title: "Batch Approve Vinyl Listings",
+                message: `Are you sure you want to approve all <strong>${selected.length}</strong> selected vinyl listings into the public store catalog?`,
+                confirmText: "Approve Selected",
+                confirmClass: "btn-dark",
+                iconClass: "bi bi-check-circle-fill text-success"
+            }).then(async confirmed => {
+                if (!confirmed) return;
+                batchApproveBtn.disabled = true;
+                const origHtml = batchApproveBtn.innerHTML;
+                batchApproveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Approving...';
+
+                try {
+                    const res = await fetch("/Admin/BatchApprove", {
+                        method: "POST",
+                        body: JSON.stringify(selected),
+                        headers: {
+                            "Content-Type": "application/json",
+                            "RequestVerificationToken": token,
+                            "X-Requested-With": "XMLHttpRequest"
+                        }
+                    });
+                    const data = await res.json();
+                    if (window.showAlertModal) {
+                        await window.showAlertModal(data.message, "Batch Approved", "bi bi-check-circle-fill text-success", 1500);
+                    } else {
+                        showAlert(data.message, data.success);
+                        await new Promise(r => setTimeout(r, 1500));
+                    }
+                    location.reload();
+                } catch {
+                    batchApproveBtn.disabled = false;
+                    batchApproveBtn.innerHTML = origHtml;
+                    if (window.showAlertModal) {
+                        window.showAlertModal("Error occurred during batch approval.", "Network Error", "bi bi-wifi-off text-danger", 2500);
+                    }
+                }
+            });
+        });
+
+        const batchRejectModalEl = document.getElementById("batchRejectModal");
+        const batchRejectModal = new bootstrap.Modal(batchRejectModalEl);
+        batchRejectBtn.addEventListener("click", function () {
+            document.getElementById("batchRejectReason").value = "";
+            document.getElementById("batchRejectError").classList.add("d-none");
+            batchRejectModal.show();
+        });
+
+        document.getElementById("confirmBatchRejectBtn").addEventListener("click", async function () {
+            if (this.disabled) return;
+            const reason = document.getElementById("batchRejectReason").value.trim();
+            if (!reason) {
+                document.getElementById("batchRejectError").classList.remove("d-none");
+                return;
+            }
+
+            const origHtml = this.innerHTML;
+            this.disabled = true;
+            this.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Rejecting...';
+
+            const selected = Array.from(checkboxes).filter(c => c.checked).map(c => parseInt(c.value));
+            try {
+                const res = await fetch("/Admin/BatchReject", {
+                    method: "POST",
+                    body: JSON.stringify({ ids: selected, reason: reason }),
+                    headers: {
+                        "Content-Type": "application/json",
+                        "RequestVerificationToken": token,
+                        "X-Requested-With": "XMLHttpRequest"
+                    }
+                });
+                const data = await res.json();
+                batchRejectModal.hide();
+                setTimeout(() => {
+                    document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+                    document.body.classList.remove('modal-open');
+                    document.body.style.removeProperty('padding-right');
+                }, 200);
+
+                if (window.showAlertModal) {
+                    await window.showAlertModal(data.message, "Batch Rejected", "bi bi-exclamation-triangle-fill text-danger", 1500);
+                } else {
+                    showAlert(data.message, data.success);
+                    await new Promise(r => setTimeout(r, 1500));
+                }
+                location.reload();
+            } catch {
+                this.disabled = false;
+                this.innerHTML = origHtml;
+                batchRejectModal.hide();
+                if (window.showAlertModal) {
+                    window.showAlertModal("Error occurred during batch rejection.", "Network Error", "bi bi-wifi-off text-danger", 2500);
+                }
+            }
+        });
+    });
+</script>
+}

@@ -1,0 +1,1700 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700&display=swap');
+
+:root {
+    --mondo-red: #d63021;
+    --mondo-red-hover: #b52417;
+    --mondo-black: #191919;
+    --mondo-dark: #222222;
+    --mondo-gray-dark: #555555;
+    --mondo-gray: #888888;
+    --mondo-gray-light: #e5e5e5;
+    --mondo-gray-lightest: #f5f5f5;
+    --mondo-white: #ffffff;
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+html {
+    font-size: 16px;
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--mondo-black);
+    background-color: var(--mondo-white);
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+ul, ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* ==========================================================================
+   1. STICKY GLASSMORPHIC NAVBAR (Mondo Record Shop #d63021 Red Style)
+   ========================================================================== */
+.popfetti-header {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    background-color: var(--mondo-red);
+    color: var(--mondo-white);
+    transition: background-color 0.35s var(--ease-out-expo),
+                backdrop-filter 0.35s var(--ease-out-expo),
+                box-shadow 0.35s var(--ease-out-expo),
+                padding 0.3s ease;
+}
+
+.popfetti-header.is-scrolled {
+    background-color: rgba(214, 48, 33, 0.90);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+
+.navbar-container {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 0 2rem;
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+}
+
+/* Brand Logo (Mondo hover: scale(1.08) rotate(8deg) in 70ms) */
+.brand-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--mondo-white);
+    text-decoration: none;
+    transition: transform 70ms cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+.brand-logo:hover {
+    color: var(--mondo-white);
+    transform: scale(1.08) rotate(8deg);
+}
+
+.brand-logo__img-wrap {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--mondo-white);
+    padding: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+.brand-logo__img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.brand-logo__text {
+    font-size: 1.45rem;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.brand-logo__sub {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.24em;
+    color: rgba(255, 255, 255, 0.9);
+    margin-top: 2px;
+}
+
+.popfetti-footer .brand-logo__sub {
+    color: var(--mondo-red);
+}
+
+/* Center / Primary Nav Links */
+.nav-primary {
+    display: flex;
+    align-items: center;
+    gap: 2.25rem;
+    margin-right: auto;
+    margin-left: 1.5rem;
+}
+
+.nav-item-wrap {
+    position: relative;
+}
+
+.nav-link-mondo {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--mondo-white);
+    padding: 0.5rem 0;
+    transition: color 0.25s ease, transform 0.25s var(--ease-out-expo);
+}
+
+.nav-link-mondo::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 3px;
+    background-color: var(--mondo-white);
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.32s var(--ease-out-expo);
+}
+
+.nav-link-mondo:hover,
+.nav-link-mondo.active {
+    color: var(--mondo-white);
+    transform: translateY(-2px);
+}
+
+.nav-link-mondo:hover::after,
+.nav-link-mondo.active::after {
+    transform: scaleX(1);
+    transform-origin: left;
+}
+
+/* Dropdown on All Musics */
+.nav-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    min-width: 250px;
+    background: var(--mondo-white);
+    border: 2px solid var(--mondo-black);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+    padding: 1rem 0;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px);
+    transition: all 0.25s var(--ease-out-expo);
+    z-index: 1050;
+}
+
+.nav-item-wrap:hover .nav-dropdown {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.nav-dropdown__eyebrow {
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--mondo-gray);
+    padding: 0.25rem 1.4rem 0.5rem;
+}
+
+.nav-dropdown__link {
+    display: block;
+    padding: 0.55rem 1.4rem;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--mondo-black);
+    transition: background-color 0.2s ease, color 0.2s ease, padding-left 0.2s ease;
+}
+
+.nav-dropdown__link:hover {
+    background-color: var(--mondo-gray-lightest);
+    color: var(--mondo-red);
+    padding-left: 1.75rem;
+}
+
+/* Right-Aligned Dropdown for User Account Menu */
+.nav-dropdown--right {
+    left: auto;
+    right: 0;
+    min-width: 220px;
+}
+
+.nav-user-dropdown-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.nav-user-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    cursor: pointer;
+    padding: 0.35rem 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 4px;
+    transition: all 0.2s ease;
+    user-select: none;
+}
+
+.nav-user-dropdown-wrap:hover .nav-user-btn,
+.nav-user-btn:hover {
+    background: rgba(0, 0, 0, 0.4);
+    border-color: rgba(255, 255, 255, 0.5);
+}
+
+.nav-user-dropdown-wrap:hover .nav-dropdown--right {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.nav-user-name {
+    color: var(--mondo-white);
+    font-size: 0.88rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    max-width: 130px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.nav-user-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1.5px solid var(--mondo-white);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+/* Right Functional Area */
+.nav-secondary {
+    display: flex;
+    align-items: center;
+    gap: 1.6rem;
+}
+
+.nav-action-btn {
+    background: none;
+    border: none;
+    color: var(--mondo-white);
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    cursor: pointer;
+    padding: 0.4rem 0;
+    position: relative;
+    transition: opacity 0.2s ease, transform 0.25s var(--ease-out-expo);
+}
+
+.nav-action-btn:hover {
+    color: var(--mondo-white);
+    opacity: 0.88;
+    transform: translateY(-2px);
+}
+
+.nav-action-btn svg {
+    width: 21px;
+    height: 21px;
+    fill: currentColor;
+}
+
+/* Mondo White Cart Bubble with #d63021 text */
+.cart-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 50%;
+    background-color: var(--mondo-white);
+    color: var(--mondo-red);
+    box-shadow: 0 0 0 0.2em var(--mondo-red);
+    font-size: 0.75rem;
+    font-weight: 900;
+    line-height: 1;
+    margin-left: 2px;
+}
+
+/* Search Overlay Drawer */
+.search-overlay-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    background: var(--mondo-white);
+    color: var(--mondo-black);
+    z-index: 2000;
+    padding: 1.5rem 2rem;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+    transform: translateY(-100%);
+    transition: transform 0.35s var(--ease-out-expo);
+}
+
+.search-overlay-bar.is-open {
+    transform: translateY(0);
+}
+
+.search-overlay-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.search-overlay-input {
+    flex: 1;
+    border: 2px solid var(--mondo-black);
+    padding: 0.85rem 1.25rem;
+    font-size: 1.05rem;
+    font-family: inherit;
+    font-weight: 600;
+    outline: none;
+}
+
+.search-overlay-input:focus {
+    border-color: var(--mondo-red);
+}
+
+/* ==========================================================================
+   2. RIPPED PAPER SVG DIVIDERS (#shape-rip)
+   ========================================================================== */
+.rip-divider {
+    position: absolute;
+    left: 0;
+    right: 0;
+    width: 100%;
+    line-height: 0;
+    pointer-events: none;
+    z-index: 5;
+}
+
+.rip-divider--bottom {
+    bottom: -1px;
+    color: var(--mondo-white);
+}
+
+.rip-divider--top {
+    top: 1px;
+    transform: translateY(-98%);
+    color: var(--mondo-black);
+}
+
+.rip-divider svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    fill: currentColor;
+}
+
+/* ==========================================================================
+   3. HOMEPAGE HERO BANNER (.hero--record-shop) & FLUSH SEMICIRCULAR DISCS
+   ========================================================================== */
+.hero-record-shop {
+    position: relative;
+    background-color: #285995; /* Exact Mondo Record Shop Blue */
+    min-height: 550px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+.hero-record-shop__media {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+}
+
+.hero-record-shop__bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    opacity: 0.7; /* Exact Mondo .hero--record-shop .hero__media img { opacity: .7 } */
+    transition: transform 0.75s cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+.hero-record-shop:hover .hero-record-shop__bg {
+    transform: scale(1.035);
+}
+
+.hero-record-shop__content {
+    position: relative;
+    z-index: 4;
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 5vw 1.5rem 0; /* padding-bottom: 0 so semicircular discs sit flush on #shape-rip */
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+/* Popfetti Vintage Classic Record Shop Lockup (Horizontal Centered Layout: Top Pictographic POPFETTI, Bottom RECORD SHOP) */
+.hero-brand-classic-lockup {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: 0 auto 2.25rem;
+    max-width: 100%;
+    text-align: center;
+}
+
+.hero-brand-top-lockup {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(0.5rem, 1.2vw, 0.85rem);
+    user-select: none;
+}
+
+.hero-brand-top-rule {
+    display: inline-block;
+    width: clamp(20px, 3.5vw, 40px);
+    height: 2px;
+    background-color: #191919;
+    opacity: 0.8;
+    border-radius: 1px;
+}
+
+.hero-brand-top-lockup__pictogram {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.18em;
+    font-family: var(--mondo-font-headline), 'Impact', 'Arial Black', sans-serif;
+    font-size: clamp(0.85rem, 1.25vw, 1.05rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #191919;
+    padding: 0.15rem 0.3rem;
+}
+
+.glyph-letter {
+    display: inline-block;
+    color: #191919;
+    line-height: 1;
+}
+
+/* Pictogram Variation 1: Letter 'O' transforms into a miniature vinyl record with concentric grooves and red spindle label, spinning smoothly on hover */
+.glyph-vinyl-o {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.15em;
+    height: 1.15em;
+    margin: 0 0.04em;
+    vertical-align: middle;
+    position: relative;
+    top: -0.04em;
+    flex-shrink: 0;
+}
+
+.glyph-vinyl-o .vinyl-o-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    transition: transform 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.hero-brand-top-lockup:hover .glyph-vinyl-o .vinyl-o-svg {
+    transform: rotate(360deg);
+}
+
+.hero-brand-classic-lockup__main {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+}
+
+.hero-record-shop__svg {
+    display: block;
+    width: 550px;
+    max-width: 100%;
+    max-height: 6rem;
+    margin: 0 auto;
+    filter: drop-shadow(0 4px 14px rgba(255, 255, 255, 0.15));
+}
+
+/* Tri-Circular Disc Navigation (.navrecords flush with bottom torn edge) */
+.navrecords-grid {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 1280px;
+    margin: auto auto 0;
+    padding: 0;
+}
+
+.navrecords-disc {
+    flex: 1;
+    padding: 0 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    text-decoration: none;
+    position: relative;
+}
+
+.navrecords-disc__img-wrap {
+    position: relative;
+    margin: auto auto 0;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+}
+
+.navrecords-disc__img {
+    width: 100%;
+    height: auto;
+    display: block;
+    transition: transform 0.25s cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+.navrecords-disc:hover .navrecords-disc__img {
+    transform: scale(1.06) rotate(3deg);
+}
+
+/* ==========================================================================
+   4. MONDO BUTTONS & FANCY BRUSH LINKS
+   ========================================================================== */
+.btn-mondo-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background-color: var(--mondo-red);
+    color: var(--mondo-white);
+    font-weight: 800;
+    font-size: 0.92rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 0.85rem 1.85rem;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.25s ease, transform 0.25s var(--ease-out-expo), box-shadow 0.25s ease;
+}
+
+.btn-mondo-primary:hover {
+    background-color: #751a12;
+    color: var(--mondo-white);
+    transform: translateY(-2px);
+}
+
+.btn-mondo-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background-color: transparent;
+    color: var(--mondo-white);
+    font-weight: 800;
+    font-size: 0.88rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 0.75rem 1.5rem;
+    border: 2px solid var(--mondo-white);
+    cursor: pointer;
+    transition: all 0.25s var(--ease-out-expo);
+}
+
+.btn-mondo-outline:hover {
+    background-color: var(--mondo-red);
+    border-color: var(--mondo-red);
+    color: var(--mondo-white);
+    transform: translateY(-2px);
+}
+
+/* Brush-stroke Fancy Link ("Shop the collection") */
+.fancy-brush-link {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--mondo-black);
+    padding-bottom: 8px;
+    transition: color 0.2s ease, transform 0.25s var(--ease-out-expo);
+}
+
+.fancy-brush-link svg {
+    width: 100%;
+    height: 7px;
+    fill: var(--mondo-red);
+    margin-top: 3px;
+    transition: transform 0.3s var(--ease-out-expo);
+}
+
+.fancy-brush-link:hover {
+    color: var(--mondo-red);
+    transform: translateY(-2px);
+}
+
+.fancy-brush-link:hover svg {
+    transform: scaleX(1.12);
+}
+
+/* ==========================================================================
+   5. SECTION HEADERS & PRODUCT CARD GRID (Hover Zoom + Front/Back Image Flip)
+   ========================================================================== */
+.mondo-section {
+    padding: 4.5rem 0;
+}
+
+.mondo-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 2rem;
+}
+
+.section-header-center {
+    text-align: center;
+    margin-bottom: 2.75rem;
+}
+
+.section-eyebrow {
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--mondo-gray-dark);
+    margin-bottom: 0.4rem;
+}
+
+.section-title {
+    font-size: clamp(2rem, 3.5vw, 2.75rem);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: var(--mondo-black);
+    margin: 0 0 0.65rem;
+}
+
+/* Product Grid */
+.vinyl-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2.25rem 1.75rem;
+}
+
+.vinyl-grid--3col {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+/* Vinyl Product Card (.card--product) */
+.vinyl-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--mondo-white);
+    position: relative;
+}
+
+.vinyl-card__media {
+    position: relative;
+    width: 100%;
+    padding-top: 100%; /* 1:1 Square Aspect Ratio */
+    background-color: var(--mondo-gray-lightest);
+    overflow: hidden;
+    display: block;
+}
+
+.vinyl-card__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: opacity 0.45s ease, transform 0.65s var(--ease-out-expo);
+    will-change: opacity, transform;
+}
+
+.vinyl-card__img--front {
+    opacity: 1;
+    z-index: 1;
+    transform: scale(1);
+}
+
+.vinyl-card__img--back {
+    opacity: 0;
+    z-index: 2;
+    transform: scale(1.02);
+}
+
+/* Hover Zoom + Front/Back Image Flip */
+.vinyl-card:hover .vinyl-card__img--front {
+    opacity: 0;
+    transform: scale(1.07);
+}
+
+.vinyl-card:hover .vinyl-card__img--back {
+    opacity: 1;
+    transform: scale(1.07);
+}
+
+/* Slide-up Quick CTA on Card Hover (.card__cta) */
+.vinyl-card__cta-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 4;
+    padding: 0.75rem;
+    opacity: 0;
+    transform: translateY(15%);
+    transition: opacity 0.25s cubic-bezier(0.215, 0.61, 0.355, 1),
+                transform 0.25s cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+.vinyl-card:hover .vinyl-card__cta-overlay {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.vinyl-card__cta-btn {
+    width: 100%;
+    display: block;
+    text-align: center;
+    background-color: var(--mondo-red);
+    color: var(--mondo-white);
+    font-size: 0.85rem;
+    font-weight: 800;
+    padding: 0.7rem 1rem;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+    transition: background-color 0.2s ease;
+}
+
+.vinyl-card__cta-btn:hover {
+    background-color: #751a12;
+    color: var(--mondo-white);
+}
+
+/* Card Body */
+.vinyl-card__body {
+    padding-top: 0.85rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.vinyl-card__title {
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.3;
+    margin: 0 0 0.25rem;
+    color: var(--mondo-black);
+}
+
+.vinyl-card__title a:hover {
+    color: var(--mondo-red);
+}
+
+.vinyl-card__byline {
+    font-size: 0.875rem;
+    color: var(--mondo-gray-dark);
+    margin-bottom: 0.5rem;
+    line-height: 1.35;
+}
+
+/* Exact Mondo .card__byline .card__link: bold #d63021 red */
+.vinyl-card__composer-link {
+    font-weight: 700;
+    color: var(--mondo-red);
+    text-decoration: none;
+}
+
+.vinyl-card__composer-link:hover {
+    color: #751a12;
+    text-decoration: underline;
+}
+
+.vinyl-card__footer {
+    margin-top: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.vinyl-card__price {
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--mondo-black);
+    margin-right: 0.25rem;
+}
+
+/* Exact Mondo Rectangular Status & Edition Labels (.label in mondo_index.css) */
+.mondo-label {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.25em 0.5em;
+    line-height: 1.1;
+}
+
+.mondo-label--sold-out {
+    background-color: #cbcbcb;
+    color: #191919;
+}
+
+.mondo-label--preorder {
+    background-color: #d8b542;
+    color: #191919;
+}
+
+.mondo-label--limited {
+    background-color: #297797;
+    color: #ffffff;
+}
+
+.mondo-label--exclusive {
+    background-color: #eb7d28;
+    color: #000000;
+}
+
+.mondo-label--distributed {
+    background-color: #e7eff9;
+    color: #26548d;
+}
+
+.mondo-label--colored {
+    background-color: #297797;
+    color: #ffffff;
+}
+
+.mondo-label--essential {
+    background-color: #191919;
+    color: #ffffff;
+}
+
+/* ==========================================================================
+   6. FEATURED SPOTLIGHT BANNER SECTION (Exact Mondo .featured-item 66.6% / 33.3%)
+   ========================================================================== */
+.featured-spotlight {
+    display: flex;
+    align-items: center;
+    background-color: var(--mondo-white);
+}
+
+.featured-spotlight__media {
+    flex: 0 0 54%;
+    max-width: 54%;
+    position: relative;
+    overflow: hidden;
+    display: block;
+    background-color: #000000;
+}
+
+.featured-spotlight__ratio {
+    position: relative;
+    width: 100%;
+    padding-top: 58%;
+}
+
+.featured-spotlight__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.5s cubic-bezier(0.215, 0.61, 0.355, 1),
+                opacity 0.5s cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+.featured-spotlight__media:hover .featured-spotlight__img {
+    opacity: 0.75;
+    transform: scale(1.075);
+}
+
+.featured-spotlight__content {
+    flex: 0 0 46%;
+    max-width: 46%;
+    padding-left: 2.5rem;
+    padding-right: 1.5rem;
+}
+
+.featured-spotlight__title {
+    font-size: clamp(1.5rem, 2.2vw, 2.1rem);
+    font-weight: 900;
+    line-height: 1.22;
+    margin: 0 0 0.85rem;
+    word-break: normal;
+}
+
+.featured-spotlight__title a:hover {
+    color: var(--mondo-red);
+}
+
+.featured-spotlight__desc {
+    font-size: 1rem;
+    color: var(--mondo-gray-dark);
+    line-height: 1.65;
+    margin-bottom: 1.75rem;
+    max-width: 480px;
+}
+
+/* ==========================================================================
+   7. VINYL ESSENTIALS HORIZONTAL CAROUSEL & CTA BUBBLE
+   ========================================================================== */
+.essentials-carousel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+}
+
+.carousel-nav-btns {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.carousel-arrow-btn {
+    width: 44px;
+    height: 44px;
+    border: 2px solid var(--mondo-black);
+    background: var(--mondo-white);
+    color: var(--mondo-black);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.carousel-arrow-btn:hover {
+    background: var(--mondo-red);
+    border-color: var(--mondo-red);
+    color: var(--mondo-white);
+}
+
+.carousel-arrow-btn svg {
+    width: 20px;
+    height: 14px;
+    stroke: currentColor;
+}
+
+.essentials-track-wrapper {
+    position: relative;
+}
+
+.essentials-track {
+    display: flex;
+    gap: 1.75rem;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding-bottom: 0.5rem;
+}
+
+.essentials-track::-webkit-scrollbar {
+    display: none;
+}
+
+.essentials-slide {
+    flex: 0 0 calc(25% - 1.32rem);
+    min-width: 260px;
+}
+
+/* Mondo Red Circular "Shop the collection" End Bubble */
+.cta-bubble-card {
+    height: 100%;
+    min-height: 280px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cta-bubble {
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background-color: var(--mondo-red);
+    color: var(--mondo-white);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 1.5rem;
+    font-size: 1.2rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+    transition: transform 0.35s var(--ease-out-expo), background-color 0.25s ease, box-shadow 0.35s ease;
+}
+
+.cta-bubble:hover {
+    background-color: var(--mondo-black);
+    color: var(--mondo-white);
+    transform: scale(1.08) rotate(-3deg);
+    box-shadow: 0 16px 36px rgba(214, 48, 33, 0.35);
+}
+
+.carousel-progress-bar {
+    margin-top: 2rem;
+    width: 100%;
+    height: 4px;
+    background-color: var(--mondo-gray-light);
+    position: relative;
+    overflow: hidden;
+}
+
+.carousel-progress-fill {
+    height: 100%;
+    background-color: var(--mondo-red);
+    width: 25%;
+    transition: width 0.25s ease;
+}
+
+/* ==========================================================================
+   8. COLLECTION SUBPAGES (Abstract Poster Header + 9-Dim Sidebar + Sort)
+   ========================================================================== */
+.collection-hero {
+    position: relative;
+    min-height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--mondo-black);
+    overflow: hidden;
+    padding: 4rem 2rem 5rem;
+}
+
+.collection-hero__bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    opacity: 0.72;
+    transition: transform 8s ease;
+}
+
+.collection-hero:hover .collection-hero__bg {
+    transform: scale(1.04);
+}
+
+.collection-hero__overlay {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(25,25,25,0.35) 0%, rgba(25,25,25,0.82) 100%);
+}
+
+.collection-hero__content {
+    position: relative;
+    z-index: 4;
+    text-align: center;
+    max-width: 820px;
+    color: var(--mondo-white);
+}
+
+.collection-hero__eyebrow {
+    display: inline-block;
+    background-color: var(--mondo-red);
+    color: var(--mondo-white);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    padding: 0.28rem 0.85rem;
+    margin-bottom: 0.85rem;
+}
+
+.collection-hero__title {
+    font-size: clamp(2.2rem, 4.5vw, 3.6rem);
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin: 0 0 0.65rem;
+    text-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+}
+
+.collection-hero__subtitle {
+    font-size: 0.98rem;
+    font-weight: 500;
+    color: #e2e2e2;
+    margin: 0;
+    line-height: 1.55;
+}
+
+/* Collection Two-Column Layout */
+.collection-layout {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 2.5rem 2rem 5rem;
+    display: grid;
+    grid-template-columns: 290px 1fr;
+    gap: 2.5rem;
+    align-items: start;
+}
+
+/* Left Sidebar Filters (9 Dimensions) */
+.filter-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.filter-block {
+    background-color: var(--mondo-gray-lightest);
+    padding: 1.15rem 1.25rem;
+    border-left: 3px solid transparent;
+    transition: border-color 0.2s ease;
+}
+
+.filter-block:hover {
+    border-left-color: var(--mondo-red);
+}
+
+.filter-block__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+}
+
+.filter-block__title {
+    font-size: 0.82rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--mondo-black);
+    margin: 0;
+}
+
+.filter-block__body {
+    margin-top: 0.85rem;
+    max-height: 220px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.filter-block__body::-webkit-scrollbar {
+    width: 4px;
+}
+
+.filter-block__body::-webkit-scrollbar-thumb {
+    background-color: #cccccc;
+}
+
+.filter-option-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.35rem 0;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--mondo-dark);
+    transition: color 0.15s ease;
+}
+
+.filter-option-link:hover {
+    color: var(--mondo-red);
+}
+
+.filter-option-link.is-active {
+    font-weight: 800;
+    color: var(--mondo-red);
+}
+
+.filter-checkbox {
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--mondo-black);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 0.6rem;
+    flex-shrink: 0;
+    background: var(--mondo-white);
+}
+
+.filter-option-link.is-active .filter-checkbox {
+    background-color: var(--mondo-red);
+    border-color: var(--mondo-red);
+    color: var(--mondo-white);
+}
+
+.filter-count {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--mondo-gray);
+}
+
+/* Right Toolbar (Active Filter Pills + Sorting Dropdown) */
+.collection-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 1.25rem;
+    margin-bottom: 1.75rem;
+    border-bottom: 2px solid var(--mondo-gray-light);
+}
+
+.collection-result-count {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--mondo-gray-dark);
+}
+
+.sort-dropdown-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.sort-dropdown-label {
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--mondo-black);
+}
+
+.sort-select-mondo {
+    border: 2px solid var(--mondo-black);
+    background-color: var(--mondo-white);
+    color: var(--mondo-black);
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 700;
+    padding: 0.5rem 2.2rem 0.5rem 0.9rem;
+    cursor: pointer;
+    outline: none;
+}
+
+.sort-select-mondo:focus {
+    border-color: var(--mondo-red);
+}
+
+/* Active Filter Tags Bar */
+.active-filters-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.active-filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    background-color: var(--mondo-black);
+    color: var(--mondo-white);
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 0.35rem 0.75rem;
+}
+
+.active-filter-pill:hover {
+    background-color: var(--mondo-red);
+    color: var(--mondo-white);
+}
+
+/* Pagination */
+.mondo-pagination {
+    margin-top: 3.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.page-btn-mondo {
+    min-width: 42px;
+    height: 42px;
+    padding: 0 0.85rem;
+    border: 2px solid var(--mondo-black);
+    background: var(--mondo-white);
+    color: var(--mondo-black);
+    font-weight: 800;
+    font-size: 0.88rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+}
+
+.page-btn-mondo:hover,
+.page-btn-mondo.is-current {
+    background: var(--mondo-red);
+    border-color: var(--mondo-red);
+    color: var(--mondo-white);
+}
+
+/* ==========================================================================
+   9. PRODUCT DETAILS PAGE (1:1 Mondo Layout + Buyer Unboxing Reviews)
+   ========================================================================== */
+.product-detail-section {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 3rem 2rem 5rem;
+}
+
+.product-detail-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 3.5rem;
+    align-items: start;
+}
+
+.detail-gallery__main {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background: var(--mondo-gray-lightest);
+    overflow: hidden;
+    margin-bottom: 1rem;
+    border: 1px solid var(--mondo-gray-light);
+}
+
+.detail-gallery__main img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s var(--ease-out-expo);
+}
+
+.detail-gallery__main:hover img {
+    transform: scale(1.04);
+}
+
+.detail-gallery__thumbs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 0.75rem;
+}
+
+.detail-thumb-btn {
+    aspect-ratio: 1 / 1;
+    border: 2px solid transparent;
+    padding: 0;
+    background: var(--mondo-gray-lightest);
+    cursor: pointer;
+    overflow: hidden;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.detail-thumb-btn.is-active,
+.detail-thumb-btn:hover {
+    border-color: var(--mondo-red);
+    transform: translateY(-2px);
+}
+
+.detail-thumb-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.detail-info__title {
+    font-size: clamp(1.65rem, 2.8vw, 2.35rem);
+    font-weight: 900;
+    line-height: 1.2;
+    margin: 0.5rem 0 1.25rem;
+}
+
+.detail-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.85rem 1.5rem;
+    padding: 1.25rem;
+    background: var(--mondo-gray-lightest);
+    margin-bottom: 1.5rem;
+    border-left: 4px solid var(--mondo-red);
+}
+
+.detail-meta-item__label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--mondo-gray);
+}
+
+.detail-meta-item__val {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--mondo-red);
+}
+
+.detail-purchase-row {
+    display: flex;
+    align-items: stretch;
+    gap: 1rem;
+    margin: 1.75rem 0;
+}
+
+.qty-selector {
+    display: inline-flex;
+    align-items: center;
+    border: 2px solid var(--mondo-black);
+    background: var(--mondo-white);
+}
+
+.qty-btn {
+    width: 44px;
+    height: 54px;
+    border: none;
+    background: none;
+    font-size: 1.2rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.qty-btn:hover {
+    color: var(--mondo-red);
+}
+
+.qty-input {
+    width: 50px;
+    text-align: center;
+    border: none;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 800;
+    outline: none;
+}
+
+/* Buyer Reviews Community Section */
+.reviews-section {
+    margin-top: 4.5rem;
+    padding-top: 3.5rem;
+    border-top: 2px solid var(--mondo-gray-light);
+}
+
+.review-card {
+    background: var(--mondo-gray-lightest);
+    padding: 1.5rem;
+    border-left: 4px solid var(--mondo-black);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.review-stars {
+    color: var(--mondo-red);
+    font-size: 1.05rem;
+    letter-spacing: 2px;
+}
+
+/* ==========================================================================
+   10. STANDARD THREE-COLUMN BLACK FOOTER (Strictly Zero Social Icons)
+   ========================================================================== */
+.popfetti-footer {
+    position: relative;
+    background-color: var(--mondo-black);
+    color: #b5b5b5;
+    padding: 4.5rem 0 3rem;
+    margin-top: 5rem;
+}
+
+.footer-three-col {
+    width: 100%;
+    max-width: 1720px;
+    margin: 0 auto;
+    padding: 0 clamp(2rem, 5vw, 6rem);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: clamp(3rem, 6vw, 8rem);
+    box-sizing: border-box;
+}
+
+.footer-col {
+    display: flex;
+    flex-direction: column;
+}
+
+.footer-col--brand {
+    flex: 0 1 380px;
+    max-width: 420px;
+}
+
+.footer-col--service {
+    flex: 0 1 380px;
+    max-width: 440px;
+}
+
+.footer-col--account {
+    flex: 0 1 400px;
+    max-width: 440px;
+}
+
+.footer-col__heading {
+    font-size: 0.82rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--mondo-white);
+    margin: 0 0 1.25rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+}
+
+.footer-brand-blurb {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--mondo-white);
+    line-height: 1.6;
+    margin: 1rem 0 1.25rem;
+}
+
+.footer-compliance-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    margin-top: 1rem;
+    font-size: 0.85rem;
+}
+
+.footer-compliance-links a {
+    color: #999999;
+    text-decoration: underline;
+}
+
+.footer-compliance-links a:hover {
+    color: var(--mondo-white);
+}
+
+.footer-service-list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.85rem 2.5rem;
+}
+
+.footer-service-list a {
+    color: var(--mondo-white);
+    font-size: 0.92rem;
+    font-weight: 600;
+    transition: color 0.2s ease, padding-left 0.2s ease;
+}
+
+.footer-service-list a:hover {
+    color: var(--mondo-red);
+    padding-left: 4px;
+}
+
+.footer-auth-box {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 1.5rem;
+}
+
+.footer-auth-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+    margin-top: 1rem;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1100px) {
+    .vinyl-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    .collection-layout {
+        grid-template-columns: 240px 1fr;
+    }
+    .featured-spotlight {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .featured-spotlight__media,
+    .featured-spotlight__content {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+    .product-detail-grid {
+        grid-template-columns: 1fr;
+    }
+    .featured-spotlight__content {
+        padding: 1.5rem 0 0;
+    }
+}
+
+@media (max-width: 991px) {
+    .footer-three-col {
+        flex-direction: column;
+        gap: 3rem;
+        padding: 0 2rem;
+    }
+    .footer-col--brand,
+    .footer-col--service,
+    .footer-col--account {
+        max-width: 100%;
+        width: 100%;
+    }
+}
+
+@media (max-width: 820px) {
+    .nav-primary {
+        display: none;
+    }
+    .navrecords-grid {
+        flex-direction: column;
+        align-items: center;
+        gap: 1.5rem;
+    }
+    .vinyl-grid,
+    .vinyl-grid--3col {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .collection-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 540px) {
+    .vinyl-grid,
+    .vinyl-grid--3col {
+        grid-template-columns: 1fr;
+    }
+}

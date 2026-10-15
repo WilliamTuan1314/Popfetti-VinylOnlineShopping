@@ -1,0 +1,300 @@
+﻿@model Popfetti.Models.ViewModels.AddressListViewModel
+@{
+    ViewData["Title"] = "Shipping Addresses";
+}
+
+<section class="collection-hero" style="min-height:220px; padding:3rem 2rem 4rem;">
+    <img class="collection-hero__bg" src="https://mondoshop.com/cdn/shop/files/Record_Shop_Homepage-Hero_1920x1080_1_1920x640_crop_center.progressive.jpg?v=1619629172" alt="Addresses" />
+    <div class="collection-hero__overlay"></div>
+    <div class="collection-hero__content">
+        <span class="collection-hero__eyebrow">POPFETTI RECORD SHOP</span>
+        <h1 class="collection-hero__title">Shipping Addresses</h1>
+        <p class="collection-hero__subtitle">Manage delivery destinations for your collectible vinyl pressings and acoustic editions</p>
+    </div>
+    <div class="rip-divider rip-divider--bottom">
+        <svg viewBox="0 0 1408 44" aria-hidden="true" focusable="false"><use href="#shape-rip" xlink:href="#shape-rip"></use></svg>
+    </div>
+</section>
+
+<div class="mondo-container py-5">
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success rounded-0 border-2 border-dark mb-4 fw-bold">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["SuccessMessage"]
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger rounded-0 border-2 border-dark mb-4 fw-bold">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["ErrorMessage"]
+        </div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-black text-uppercase m-0" style="letter-spacing:0.04em;">Your Delivery Book</h2>
+            <div class="text-muted small">Strict transaction isolation ensures exactly one primary delivery destination.</div>
+        </div>
+        <button type="button" class="btn btn-dark rounded-0 fw-bold px-4 py-2 text-uppercase" data-bs-toggle="modal" data-bs-target="#addAddressModal">
+            + Add New Address
+        </button>
+    </div>
+
+    @if (Model.Addresses.Count == 0)
+    {
+        <div class="bg-white p-5 border border-2 border-dark text-center my-4">
+            <div class="text-muted mb-3">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                    <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+            </div>
+            <h4 class="fw-black text-uppercase">No Shipping Addresses Saved</h4>
+            <p class="text-muted">Save your delivery details for seamless vinyl checkout and secure packaging handling.</p>
+            <button type="button" class="btn btn-dark rounded-0 fw-bold px-4 py-2 text-uppercase mt-2" data-bs-toggle="modal" data-bs-target="#addAddressModal">
+                Add Your First Address
+            </button>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var addr in Model.Addresses)
+            {
+                <div class="col-12 col-md-6 col-lg-4">
+                    <div class="bg-white p-4 border border-2 @(addr.IsDefault ? "border-dark" : "border-secondary border-opacity-50") h-100 d-flex flex-column justify-content-between" style="box-shadow:0 8px 24px rgba(0,0,0,0.05); position:relative;">
+                        @if (addr.IsDefault)
+                        {
+                            <div class="position-absolute top-0 end-0 bg-dark text-white text-uppercase fw-black px-3 py-1 small" style="letter-spacing:0.06em;">
+                                Primary Default
+                            </div>
+                        }
+
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <h4 class="fw-black text-uppercase m-0">@addr.DisplayRecipient</h4>
+                            </div>
+                            <div class="text-muted small mb-3">
+                                <i class="bi bi-telephone me-1"></i>@addr.Phone
+                            </div>
+
+                            <hr class="border-dark opacity-25 my-2" />
+
+                            <div class="small lh-base mb-3">
+                                <div><strong>Address 1:</strong> @(string.IsNullOrWhiteSpace(addr.AddressLine1) ? addr.DetailAddress : addr.AddressLine1)</div>
+                                @if (!string.IsNullOrWhiteSpace(addr.AddressLine2))
+                                {
+                                    <div><strong>Address 2:</strong> @addr.AddressLine2</div>
+                                }
+                                <div><strong>City:</strong> @(string.IsNullOrWhiteSpace(addr.City) ? "United Kingdom" : addr.City)</div>
+                                <div><strong>Postcode:</strong> <span class="badge bg-light text-dark border border-dark rounded-0 fw-bold">@(string.IsNullOrWhiteSpace(addr.PostalCode) ? "N/A" : addr.PostalCode)</span></div>
+                            </div>
+                        </div>
+
+                        <div class="pt-3 border-top border-dark border-opacity-25 d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                            @if (!addr.IsDefault)
+                            {
+                                <form asp-controller="Account" asp-action="SetDefaultAddress" method="post" class="m-0">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@addr.Id" />
+                                    <button type="submit" class="btn btn-outline-dark btn-sm rounded-0 fw-bold text-uppercase">
+                                        Set as Default
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="text-success small fw-bold"><i class="bi bi-check2-circle me-1"></i>Active Delivery</span>
+                            }
+
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-0 fw-bold edit-address-btn"
+                                        data-id="@addr.Id"
+                                        data-recipient="@addr.DisplayRecipient"
+                                        data-phone="@addr.Phone"
+                                        data-line1="@addr.AddressLine1"
+                                        data-line2="@addr.AddressLine2"
+                                        data-city="@addr.City"
+                                        data-postal="@addr.PostalCode"
+                                        data-isdefault="@addr.IsDefault.ToString().ToLower()">
+                                    Edit
+                                </button>
+                                <form asp-controller="Account" asp-action="DeleteAddress" method="post" class="m-0">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@addr.Id" />
+                                    <button type="button" class="btn btn-sm btn-outline-danger rounded-0 fw-bold js-delete-address-btn" data-recipient="@addr.RecipientName">
+                                        Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<!-- Modal: Add Address -->
+<div class="modal fade" id="addAddressModal" tabindex="-1" aria-labelledby="addAddressModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-0 border border-3 border-dark">
+            <div class="modal-header border-bottom border-2 border-dark bg-light">
+                <h5 class="modal-title fw-black text-uppercase m-0" id="addAddressModalLabel">Add Shipping Address</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-controller="Account" asp-action="AddAddress" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase">Recipient Name *</label>
+                        <input asp-for="NewAddress.RecipientName" class="form-control rounded-0 border-2 border-dark" required placeholder="Full name of recipient" />
+                        <span asp-validation-for="NewAddress.RecipientName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase">Contact Phone (UK / International) *</label>
+                        <input asp-for="NewAddress.Phone" class="form-control rounded-0 border-2 border-dark" required placeholder="+44 20 7946 0919" />
+                        <span asp-validation-for="NewAddress.Phone" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase">Address Line 1 *</label>
+                        <input asp-for="NewAddress.AddressLine1" class="form-control rounded-0 border-2 border-dark" required placeholder="Street address or P.O. Box" />
+                        <span asp-validation-for="NewAddress.AddressLine1" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase">Address Line 2 (Optional)</label>
+                        <input asp-for="NewAddress.AddressLine2" class="form-control rounded-0 border-2 border-dark" placeholder="Apartment, suite, unit, building, floor" />
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-bold small text-uppercase">City / Town *</label>
+                            <input asp-for="NewAddress.City" class="form-control rounded-0 border-2 border-dark" required placeholder="London" />
+                            <span asp-validation-for="NewAddress.City" class="text-danger small"></span>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-bold small text-uppercase">UK Postcode *</label>
+                            <input asp-for="NewAddress.PostalCode" class="form-control rounded-0 border-2 border-dark text-uppercase" required placeholder="NW1 6XE" pattern="^(?i)([Gg][Ii][Rr]\s?0[Aa]{2})|((([A-Za-z][0-9]{1,2})|(([A-Za-z][A-Ha-hJ-Yj-y][0-9]{1,2})|(([A-Za-z][0-9][A-Za-z])|([A-Za-z][A-Ha-hJ-Yj-y][0-9]?[A-Za-z]))))\s?[0-9][A-Za-z]{2})$" />
+                            <div class="form-text small">e.g. NW1 6XE, SW1A 1AA</div>
+                        </div>
+                    </div>
+
+                    <div class="form-check mt-3">
+                        <input class="form-check-input rounded-0 border-2 border-dark" type="checkbox" asp-for="NewAddress.IsDefault" id="isDefaultCheckAdd">
+                        <label class="form-check-label fw-bold small text-uppercase" for="isDefaultCheckAdd">
+                            Set as primary default shipping address
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer border-top border-2 border-dark bg-light">
+                    <button type="button" class="btn btn-outline-dark rounded-0 fw-bold text-uppercase" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-dark rounded-0 fw-black text-uppercase">Save Address</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Edit Address -->
+<div class="modal fade" id="editAddressModal" tabindex="-1" aria-labelledby="editAddressModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-0 border border-3 border-dark">
+            <div class="modal-header border-bottom border-2 border-dark bg-light">
+                <h5 class="modal-title fw-black text-uppercase m-0" id="editAddressModalLabel">Edit Shipping Address</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-controller="Account" asp-action="UpdateAddress" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" id="editAddressId" />
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase">Recipient Name *</label>
+                        <input name="RecipientName" id="editRecipientName" class="form-control rounded-0 border-2 border-dark" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase">Contact Phone (UK / International) *</label>
+                        <input name="Phone" id="editPhone" class="form-control rounded-0 border-2 border-dark" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase">Address Line 1 *</label>
+                        <input name="AddressLine1" id="editAddressLine1" class="form-control rounded-0 border-2 border-dark" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase">Address Line 2 (Optional)</label>
+                        <input name="AddressLine2" id="editAddressLine2" class="form-control rounded-0 border-2 border-dark" />
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-bold small text-uppercase">City / Town *</label>
+                            <input name="City" id="editCity" class="form-control rounded-0 border-2 border-dark" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-bold small text-uppercase">UK Postcode *</label>
+                            <input name="PostalCode" id="editPostalCode" class="form-control rounded-0 border-2 border-dark text-uppercase" required pattern="^(?i)([Gg][Ii][Rr]\s?0[Aa]{2})|((([A-Za-z][0-9]{1,2})|(([A-Za-z][A-Ha-hJ-Yj-y][0-9]{1,2})|(([A-Za-z][0-9][A-Za-z])|([A-Za-z][A-Ha-hJ-Yj-y][0-9]?[A-Za-z]))))\s?[0-9][A-Za-z]{2})$" />
+                        </div>
+                    </div>
+
+                    <div class="form-check mt-3">
+                        <input class="form-check-input rounded-0 border-2 border-dark" type="checkbox" name="IsDefault" value="true" id="editIsDefault">
+                        <label class="form-check-label fw-bold small text-uppercase" for="editIsDefault">
+                            Set as primary default shipping address
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer border-top border-2 border-dark bg-light">
+                    <button type="button" class="btn btn-outline-dark rounded-0 fw-bold text-uppercase" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-dark rounded-0 fw-black text-uppercase">Update Address</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const editBtns = document.querySelectorAll(".edit-address-btn");
+        const editModal = new bootstrap.Modal(document.getElementById("editAddressModal"));
+
+        editBtns.forEach(btn => {
+            btn.addEventListener("click", function () {
+                document.getElementById("editAddressId").value = this.dataset.id;
+                document.getElementById("editRecipientName").value = this.dataset.recipient || "";
+                document.getElementById("editPhone").value = this.dataset.phone || "";
+                document.getElementById("editAddressLine1").value = this.dataset.line1 || "";
+                document.getElementById("editAddressLine2").value = this.dataset.line2 || "";
+                document.getElementById("editCity").value = this.dataset.city || "";
+                document.getElementById("editPostalCode").value = this.dataset.postal || "";
+                document.getElementById("editIsDefault").checked = this.dataset.isdefault === "true";
+
+                editModal.show();
+            });
+        });
+
+        document.querySelectorAll(".js-delete-address-btn").forEach(btn => {
+            btn.addEventListener("click", function () {
+                const form = this.closest("form");
+                const name = this.getAttribute("data-recipient") || "this address";
+                window.showConfirmDialog({
+                    title: "Delete Shipping Address",
+                    message: `Are you sure you want to remove the shipping address for <strong>${name}</strong> from your address book?`,
+                    confirmText: "Delete Address",
+                    confirmClass: "btn-danger",
+                    iconClass: "bi bi-geo-alt-fill text-danger"
+                }).then(confirmed => {
+                    if (confirmed) {
+                        form.submit();
+                    }
+                });
+            });
+        });
+    });
+</script>
+}

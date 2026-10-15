@@ -1,0 +1,138 @@
+@model Popfetti.Models.ViewModels.RegisterViewModel
+@{
+    ViewData["Title"] = "Create Your Account";
+}
+
+<!-- 1. Abstract Poster Hero Header -->
+<section class="collection-hero" style="min-height:220px; padding:3rem 2rem 4rem;">
+    <img class="collection-hero__bg" src="https://mondoshop.com/cdn/shop/files/Record_Shop_Homepage-Hero_1920x1080_1_1920x640_crop_center.progressive.jpg?v=1619629172" alt="Popfetti Record Shop Registration" />
+    <div class="collection-hero__overlay"></div>
+    <div class="collection-hero__content">
+        <span class="collection-hero__eyebrow">POPFETTI RECORD SHOP</span>
+        <h1 class="collection-hero__title">Create Your Account</h1>
+        <p class="collection-hero__subtitle">Welcome to Popfetti Record Online Shop</p>
+    </div>
+    <div class="rip-divider rip-divider--bottom">
+        <svg viewBox="0 0 1408 44" aria-hidden="true" focusable="false">
+            <use href="#shape-rip" xlink:href="#shape-rip"></use>
+        </svg>
+    </div>
+</section>
+
+<!-- 2. Standalone Register Container -->
+<div class="mondo-container py-5" style="max-width:620px;">
+    <div class="bg-white p-4 p-md-5 border border-2 border-dark" style="box-shadow:0 12px 35px rgba(0,0,0,0.06);">
+        <h2 class="fw-black text-uppercase mb-2 text-center" style="font-weight:900; letter-spacing:0.04em;">Join The Popfetti Community</h2>
+        <p class="text-muted text-center small mb-4">Create your collector or merchant profile for limited drops and audiophile releases.</p>
+
+        <form id="registerForm" asp-controller="Account" asp-action="Register" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" novalidate>
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly" class="text-danger small mb-3 p-2 bg-light border border-danger"></div>
+
+            <!-- 1. Name: First Name and Last Name side by side -->
+            <div class="row g-3 mb-3">
+                <div class="col-12 col-sm-6">
+                    <label asp-for="FirstName" class="form-label fw-bold text-uppercase small" style="letter-spacing:0.05em;">First Name</label>
+                    <input asp-for="FirstName" class="form-control rounded-0 border-2 border-dark p-2" placeholder="First name" autofocus autocomplete="given-name" />
+                    <span asp-validation-for="FirstName" class="text-danger small"></span>
+                </div>
+                <div class="col-12 col-sm-6">
+                    <label asp-for="LastName" class="form-label fw-bold text-uppercase small" style="letter-spacing:0.05em;">Last Name</label>
+                    <input asp-for="LastName" class="form-control rounded-0 border-2 border-dark p-2" placeholder="Last name" autocomplete="family-name" />
+                    <span asp-validation-for="LastName" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <!-- 2. Core Credential: Email Address -->
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label fw-bold text-uppercase small" style="letter-spacing:0.05em;">Email Address</label>
+                <input asp-for="Email" class="form-control rounded-0 border-2 border-dark p-2" placeholder="name@example.com" autocomplete="email" />
+                <span asp-validation-for="Email" class="text-danger small"></span>
+            </div>
+
+            <!-- 3. Password and Confirm Password (8-20 characters strong password) -->
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label fw-bold text-uppercase small" style="letter-spacing:0.05em;">Password</label>
+                <input asp-for="Password" id="registerPassword" class="form-control rounded-0 border-2 border-dark p-2" placeholder="8-20 characters: Upper, Lower, Number & Symbol (No Spaces)" autocomplete="new-password" />
+                <span asp-validation-for="Password" class="text-danger small"></span>
+                <div id="registerPasswordError" class="text-danger small fw-semibold mt-1" style="display:none;"></div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ConfirmPassword" class="form-label fw-bold text-uppercase small" style="letter-spacing:0.05em;">Confirm Password</label>
+                <input asp-for="ConfirmPassword" id="registerConfirmPassword" class="form-control rounded-0 border-2 border-dark p-2" placeholder="Re-enter your password" autocomplete="new-password" />
+                <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+            </div>
+
+            <!-- 4. Account Type Selection (Buyer vs Seller) -->
+            <div class="mb-4">
+                <label class="form-label fw-bold text-uppercase small d-block mb-2" style="letter-spacing:0.05em;">Account Type</label>
+                <div class="row g-2">
+                    <div class="col-12 col-sm-6">
+                        <label class="d-flex align-items-center gap-3 p-3 border border-2 border-dark h-100 position-relative" style="cursor:pointer; background:#fbfbfb;">
+                            <input type="radio" asp-for="Role" value="Buyer" class="form-check-input mt-0" checked />
+                            <div>
+                                <span class="fw-bold d-block text-uppercase" style="font-size:0.85rem;">Buyer</span>
+                                <span class="text-muted small" style="font-size:0.75rem;">Vinyl Collector &amp; Music Buyer</span>
+                            </div>
+                        </label>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <label class="d-flex align-items-center gap-3 p-3 border border-2 border-dark h-100 position-relative" style="cursor:pointer; background:#fbfbfb;">
+                            <input type="radio" asp-for="Role" value="Seller" class="form-check-input mt-0" />
+                            <div>
+                                <span class="fw-bold d-block text-uppercase" style="font-size:0.85rem;">Seller</span>
+                                <span class="text-muted small" style="font-size:0.75rem;">Record Label &amp; Vinyl Merchant</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+                <span asp-validation-for="Role" class="text-danger small"></span>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" class="btn-mondo-primary w-100 py-3 text-uppercase fw-black" style="font-size:0.95rem; letter-spacing:0.08em;">
+                CREATE ACCOUNT
+            </button>
+
+            <!-- Footer Link -->
+            <div class="text-center mt-4 small text-muted">
+                Already have an account? <a href="/Account/Login" class="fw-bold text-dark text-decoration-underline">Sign in</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(function () {
+            var passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z\d\s])\S{8,20}$/;
+            var standardMsg = "Password must be 8-20 characters long, include uppercase and lowercase letters, numbers, special characters, and must not contain any spaces.";
+
+            $('#registerForm').on('submit', function (e) {
+                var pwd = $('#registerPassword').val() || '';
+                var $err = $('#registerPasswordError');
+
+                if (!passwordRegex.test(pwd)) {
+                    e.preventDefault();
+                    $err.text(standardMsg).show();
+                    $('#registerPassword').addClass('is-invalid').focus();
+                    return false;
+                } else {
+                    $err.hide();
+                    $('#registerPassword').removeClass('is-invalid');
+                }
+            });
+
+            $('#registerPassword').on('input', function () {
+                var pwd = $(this).val() || '';
+                if (passwordRegex.test(pwd)) {
+                    $('#registerPasswordError').hide();
+                    $(this).removeClass('is-invalid');
+                }
+            });
+        });
+    </script>
+}

@@ -1,0 +1,60 @@
+﻿@model IEnumerable<Popfetti.Models.Orders>
+@{
+    ViewData["Title"] = "Order Status";
+}
+
+<section class="collection-hero" style="min-height:220px; padding:3rem 2rem 4rem;">
+    <img class="collection-hero__bg" src="https://mondoshop.com/cdn/shop/collections/NewSite_Headers_0000_Music_1920x640_crop_center.progressive.jpg?v=1700095470" alt="Order Status" />
+    <div class="collection-hero__overlay"></div>
+    <div class="collection-hero__content">
+        <span class="collection-hero__eyebrow">FULFILLMENT &amp; TRACKING</span>
+        <h1 class="collection-hero__title">Order Status</h1>
+        <p class="collection-hero__subtitle">Track your limited-edition vinyl pressings and recent orders.</p>
+    </div>
+    <div class="rip-divider rip-divider--bottom">
+        <svg viewBox="0 0 1408 44"><use href="#shape-rip"></use></svg>
+    </div>
+</section>
+
+<div class="mondo-container py-5">
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="p-4 bg-light border-start border-4" style="border-color:var(--mondo-red)!important;">
+                <h4 class="fw-black text-uppercase mb-3" style="font-weight:900;">Lookup Order Number</h4>
+                <form method="get" asp-action="OrderStatus" class="d-flex gap-2">
+                    <input type="text" name="orderNo" value="@ViewBag.SearchOrderNo" class="form-control rounded-0 border-2 border-dark" placeholder="e.g. ORD-20261012..." />
+                    <button type="submit" class="btn-mondo-primary">Track</button>
+                </form>
+                <p class="small text-secondary mt-3 mb-0">
+                    All vinyl records are shipped in custom Whiplash-style acoustic mailers with corner protection.
+                </p>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <h4 class="fw-black text-uppercase mb-3" style="font-weight:900;">Recent Verified Collector Orders</h4>
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Order #</th>
+                            <th>Date</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var ord in Model)
+                        {
+                            <tr>
+                                <td class="fw-bold">@ord.OrderNo</td>
+                                <td>@ord.CreatedAt.ToString("MMM dd, yyyy")</td>
+                                <td class="fw-bold" style="color:var(--mondo-red);">£@ord.TotalAmount.ToString("0.00")</td>
+                                <td><span class="mondo-label mondo-label--essential">@ord.Status</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
