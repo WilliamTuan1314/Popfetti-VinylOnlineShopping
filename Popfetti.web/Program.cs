@@ -92,18 +92,8 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// Automatically apply database migrations and seed initial data
-SeedDatabase();
-
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();
-
-void SeedDatabase()
-{
-    using var scope = app.Services.CreateScope();
-    var dbInitializer = scope.ServiceProvider.GetRequiredService<IDbInitializer>();
-    dbInitializer.Initialize();
-}

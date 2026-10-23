@@ -247,7 +247,6 @@
                     <li><a asp-controller="Home" asp-action="Faq">FAQ</a></li>
                     <li><a asp-controller="Home" asp-action="Shipping">Shipping &amp; Delivery</a></li>
                     <li><a asp-controller="Account" asp-action="MyOrders">My Orders</a></li>
-                    <li><a asp-controller="Home" asp-action="Contact">Contact Us</a></li>
                     <li><a asp-controller="Home" asp-action="Collection" asp-route-category="all-music">All Musics</a></li>
                     <li><a asp-controller="Home" asp-action="Collection" asp-route-category="vinyl-essentials">Vinyl Essentials</a></li>
                 </ul>
@@ -293,6 +292,14 @@
             <button type="button" id="closeCartDrawerBtn" style="background:none; border:none; color:#fff; cursor:pointer;">
                 <svg width="18" height="18"><use href="#icon-close"></use></svg>
             </button>
+        </div>
+        <!-- Select All Header Bar for selective purchase -->
+        <div id="cartSelectAllBar" style="display:none; padding:0.65rem 1.5rem; background:#f8f8f8; border-bottom:1px solid #e5e5e5; display:flex; align-items:center; justify-content:space-between; font-size:0.82rem;">
+            <label class="d-flex align-items-center gap-2 m-0 fw-bold text-uppercase" style="cursor:pointer; user-select:none;">
+                <input type="checkbox" id="cartSelectAllCheckbox" class="form-check-input m-0 rounded-0 border-dark" checked style="width:17px; height:17px; cursor:pointer;" />
+                <span id="cartSelectAllLabel">Select All</span>
+            </label>
+            <span id="cartSelectedSummary" class="text-muted fw-bold"></span>
         </div>
         <div id="cartDrawerItems" style="flex:1; overflow-y:auto; padding:1.5rem;">
             <!-- Populated by JS -->

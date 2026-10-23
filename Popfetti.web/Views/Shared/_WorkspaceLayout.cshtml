@@ -1,4 +1,4 @@
-﻿@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Identity
 @using Popfetti.DataAccess.Data
 @using Microsoft.EntityFrameworkCore
 @inject SignInManager<ApplicationUser> SignInManager
@@ -52,8 +52,21 @@
     int pendingShipmentCount = 0;
     try
     {
-        pendingAuditCount = await DbContext.MusicVinyls.CountAsync(v => v.AuditStatus == "Pending");
-        pendingShipmentCount = await DbContext.Orders.CountAsync(o => o.Status == "PendingShipment" || o.Status == "Paid");
+        if (isAdminArea)
+        {
+            pendingAuditCount = await DbContext.MusicVinyls.CountAsync(v => v.AuditStatus == "Pending");
+            pendingShipmentCount = await DbContext.Orders.CountAsync(o => o.Status == "PendingShipment" || o.Status == "Paid");
+        }
+        else if (isSellerArea && SignInManager.IsSignedIn(User))
+        {
+            var currentSellerUser = await UserManager.GetUserAsync(User);
+            if (currentSellerUser != null)
+            {
+                pendingShipmentCount = await DbContext.Orders
+                    .CountAsync(o => (o.SellerId == currentSellerUser.Id || o.OrderItems.Any(oi => oi.SellerId == currentSellerUser.Id)) 
+                                  && (o.Status == "PendingShipment" || o.Status == "Paid"));
+            }
+        }
     }
     catch { }
 
@@ -714,7 +727,8 @@
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     @await Html.PartialAsync("_CustomConfirmModal")
     <script>
-        // Track parcel helper function
+        // Track parcel helper function with live 15s transit auto-polling
+        let wsTrackingPollTimer = null;
         function openTrackingModal(orderId) {
             const modalEl = document.getElementById('trackParcelModal');
             const bsModal = new bootstrap.Modal(modalEl);
@@ -722,41 +736,54 @@
             container.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-danger" role="status"></div><div class="mt-2 text-muted small">Loading tracking timeline...</div></div>';
             bsModal.show();
 
-            fetch(`/Account/GetOrderTracking?orderId=${orderId}`)
-                .then(r => r.json())
-                .then(data => {
-                    if (!data.success) {
-                        container.innerHTML = `<div class="alert alert-warning rounded-0">${data.message || 'Tracking information not available.'}</div>`;
-                        return;
-                    }
-                    const t = data.tracking;
-                    document.getElementById('modalCarrierName').innerText = t.carrier || 'Carrier';
-                    document.getElementById('modalTrackingNumber').innerText = t.trackingNumber || 'Pending';
-                    document.getElementById('modalOrigin').innerText = t.originLocation || 'London, UK';
-                    document.getElementById('modalDestination').innerText = `${t.destinationCity || ''} ${t.destinationPostalCode || ''} (${t.recipientName || ''})`.trim();
-                    document.getElementById('officialTrackingBtn').href = t.officialTrackingUrl || `https://t.17track.net/en#nums=${t.trackingNumber}`;
+            function fetchTrackingData() {
+                fetch(`/Account/GetOrderTracking?orderId=${orderId}`)
+                    .then(r => r.json())
+                    .then(data => {
+                        if (!data.success) {
+                            container.innerHTML = `<div class="alert alert-warning rounded-0">${data.message || 'Tracking information not available.'}</div>`;
+                            return;
+                        }
+                        const t = data.tracking;
+                        document.getElementById('modalCarrierName').innerText = t.carrier || 'Carrier';
+                        document.getElementById('modalTrackingNumber').innerText = t.trackingNumber || 'Pending';
+                        document.getElementById('modalOrigin').innerText = t.originLocation || 'London, UK';
+                        document.getElementById('modalDestination').innerText = `${t.destinationCity || ''} ${t.destinationPostalCode || ''} (${t.recipientName || ''})`.trim();
+                        document.getElementById('officialTrackingBtn').href = t.officialTrackingUrl || `https://t.17track.net/en#nums=${t.trackingNumber}`;
 
-                    let html = '';
-                    t.nodes.forEach(node => {
-                        const statusClass = node.isCurrentActive ? 'is-current is-reached' : (node.isReached ? 'is-reached' : 'is-future');
-                        const icon = node.isReached ? '<i class="bi bi-check text-white" style="font-size:14px;"></i>' : '';
-                        html += `
-                            <div class="stepper-node ${statusClass}">
-                                <div class="stepper-dot">${icon}</div>
-                                <div class="d-flex justify-content-between align-items-baseline mb-1">
-                                    <h6 class="fw-bold mb-0 text-dark ${node.isCurrentActive ? 'text-danger' : ''}">${node.title}</h6>
-                                    <span class="small text-muted font-monospace">${node.formattedTime || ''}</span>
+                        let html = '';
+                        t.nodes.forEach(node => {
+                            const statusClass = node.isCurrentActive ? 'is-current is-reached' : (node.isReached ? 'is-reached' : 'is-future');
+                            const icon = node.isReached ? '<i class="bi bi-check text-white" style="font-size:14px;"></i>' : '';
+                            html += `
+                                <div class="stepper-node ${statusClass}">
+                                    <div class="stepper-dot">${icon}</div>
+                                    <div class="d-flex justify-content-between align-items-baseline mb-1">
+                                        <h6 class="fw-bold mb-0 text-dark ${node.isCurrentActive ? 'text-danger' : ''}">${node.title}</h6>
+                                        <span class="small text-muted font-monospace">${node.formattedTime || ''}</span>
+                                    </div>
+                                    <p class="text-muted small mb-0">${node.description}</p>
                                 </div>
-                                <p class="text-muted small mb-0">${node.description}</p>
-                            </div>
-                        `;
+                            `;
+                        });
+                        container.innerHTML = html;
+                    })
+                    .catch(err => {
+                        container.innerHTML = '<div class="alert alert-danger rounded-0">Failed to load tracking data.</div>';
                     });
-                    container.innerHTML = html;
-                })
-                .catch(err => {
-                    container.innerHTML = '<div class="alert alert-danger rounded-0">Failed to load tracking data.</div>';
-                });
+            }
+
+            fetchTrackingData();
+            if (wsTrackingPollTimer) clearInterval(wsTrackingPollTimer);
+            wsTrackingPollTimer = setInterval(fetchTrackingData, 4000);
         }
+
+        document.getElementById('trackParcelModal')?.addEventListener('hidden.bs.modal', function () {
+            if (wsTrackingPollTimer) {
+                clearInterval(wsTrackingPollTimer);
+                wsTrackingPollTimer = null;
+            }
+        });
 
         function copyTrackingToClipboard() {
             const num = document.getElementById('modalTrackingNumber').innerText;

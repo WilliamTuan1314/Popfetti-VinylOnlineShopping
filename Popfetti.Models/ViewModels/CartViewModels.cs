@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace Popfetti.Models.ViewModels
 {
@@ -27,6 +27,16 @@ namespace Popfetti.Models.ViewModels
         public long CartId { get; set; }
     }
 
+    public class BatchRemoveCartItemsRequest
+    {
+        public List<long> CartIds { get; set; } = new();
+    }
+
+    public class CheckoutRequest
+    {
+        public List<long>? SelectedCartIds { get; set; }
+    }
+
     public class AddressAndCheckoutRequest
     {
         [Required(ErrorMessage = "Recipient name is required.")]
@@ -51,6 +61,8 @@ namespace Popfetti.Models.ViewModels
         [Required(ErrorMessage = "Postal code is required.")]
         [MaxLength(20)]
         public string PostalCode { get; set; } = string.Empty;
+
+        public List<long>? SelectedCartIds { get; set; }
     }
 
     public class CartItemDto

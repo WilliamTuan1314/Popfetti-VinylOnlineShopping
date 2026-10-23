@@ -1,22 +1,221 @@
-﻿@{
+@{
     ViewData["Title"] = "FAQ & Vinyl Care Guide";
 }
-<section class="collection-hero" style="min-height:200px; padding:3rem 2rem 4rem;">
+
+<style>
+    /* Popfetti FAQ Accordion - High-Fidelity Style matching Mondo / Vinyl Vault Spec */
+    .faq-accordion .accordion-item {
+        border: none;
+        border-bottom: 1px solid #e5e5e5;
+        border-radius: 0 !important;
+        background: transparent;
+        margin-bottom: 0.5rem;
+    }
+
+    .faq-accordion .accordion-button {
+        background-color: #f4f4f4;
+        color: #111;
+        border-radius: 0 !important;
+        padding: 1.25rem 1.5rem;
+        box-shadow: none !important;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        text-align: left;
+        transition: background-color 0.2s ease;
+    }
+
+    .faq-accordion .accordion-button.collapsed {
+        background-color: #fafafa;
+    }
+
+    .faq-accordion .accordion-button:hover {
+        background-color: #eeeeee;
+    }
+
+    .faq-accordion .accordion-button:not(.collapsed) {
+        background-color: #e9e9e9;
+        color: #000;
+    }
+
+    /* Custom Chevron Arrow */
+    .faq-accordion .accordion-button::after {
+        background-image: none;
+        content: '';
+        width: 10px;
+        height: 10px;
+        border-right: 2.5px solid #111;
+        border-bottom: 2.5px solid #111;
+        transform: rotate(45deg);
+        transition: transform 0.25s ease;
+        margin-left: 1.5rem;
+        flex-shrink: 0;
+    }
+
+    .faq-accordion .accordion-button:not(.collapsed)::after {
+        transform: rotate(-135deg);
+    }
+
+    .faq-category-tag {
+        display: block;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #777;
+        margin-bottom: 0.35rem;
+    }
+
+    .faq-question-text {
+        font-size: 1.15rem;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        color: #111;
+        margin: 0;
+        line-height: 1.35;
+    }
+
+    .faq-accordion .accordion-body {
+        padding: 1.25rem 1.5rem 1.75rem;
+        font-size: 0.95rem;
+        color: #333;
+        line-height: 1.65;
+        background-color: #fff;
+    }
+</style>
+
+<section class="collection-hero" style="min-height:220px; padding:3rem 2rem 4rem;">
     <img class="collection-hero__bg" src="https://mondoshop.com/cdn/shop/collections/NewSite_Headers_0000_Music_1920x640_crop_center.progressive.jpg?v=1700095470" alt="FAQ" />
     <div class="collection-hero__overlay"></div>
     <div class="collection-hero__content">
-        <span class="collection-hero__eyebrow">CUSTOMER SERVICE</span>
+        <span class="collection-hero__eyebrow">HELP &amp; CUSTOMER SERVICE</span>
         <h1 class="collection-hero__title">Frequently Asked Questions</h1>
+        <p class="collection-hero__subtitle">Everything you need to know about our pressing process, eco-wax, acoustics, and secure shipping.</p>
     </div>
     <div class="rip-divider rip-divider--bottom"><svg viewBox="0 0 1408 44"><use href="#shape-rip"></use></svg></div>
 </section>
-<div class="mondo-container py-5" style="max-width:900px;">
-    <div class="mb-4 p-4 bg-light border-start border-4" style="border-color:var(--mondo-red)!important;">
-        <h5 class="fw-bold">How are Popfetti Record Shop vinyl records packaged?</h5>
-        <p class="mb-0 text-secondary">Every LP, 2XLP, and Box Set is shipped in custom double-walled acoustic mailers with reinforced corner bumpers to prevent seam splits during transit.</p>
-    </div>
-    <div class="mb-4 p-4 bg-light border-start border-4 border-dark">
-        <h5 class="fw-bold">What is the difference between Mondo Exclusive Colored Vinyl and Distributed Titles?</h5>
-        <p class="mb-0 text-secondary">Exclusive pressings feature bespoke splatter, marble, or translucent colorways pressed in strictly limited quantities, while Distributed Titles are curated releases from our global partner labels.</p>
+
+<div class="mondo-container py-5" style="max-width:920px;">
+    <div class="accordion faq-accordion" id="popfettiFaqAccordion">
+        
+        <!-- Question 1: What is eco-wax? -->
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="headingEcoWax">
+                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseEcoWax" aria-expanded="true" aria-controls="collapseEcoWax">
+                    <div>
+                        <span class="faq-category-tag">PRODUCTS</span>
+                        <h4 class="faq-question-text">What is eco-wax?</h4>
+                    </div>
+                </button>
+            </h2>
+            <div id="collapseEcoWax" class="accordion-collapse collapse show" aria-labelledby="headingEcoWax" data-bs-parent="#popfettiFaqAccordion">
+                <div class="accordion-body">
+                    Quite simply, eco-wax is recycled vinyl. This is a method where the plant uses left-over pellets from other jobs and mixes them all together. It creates unique colors and means every single record will be one of a kind. More excitingly for us, it reduces waste and our carbon footprint at the same time.
+                </div>
+            </div>
+        </div>
+
+        <!-- Question 2: My record doesn't look like the picture on the website -->
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="headingAppearance">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAppearance" aria-expanded="false" aria-controls="collapseAppearance">
+                    <div>
+                        <span class="faq-category-tag">PRODUCTS</span>
+                        <h4 class="faq-question-text">My record doesn't look like the picture on the website</h4>
+                    </div>
+                </button>
+            </h2>
+            <div id="collapseAppearance" class="accordion-collapse collapse" aria-labelledby="headingAppearance" data-bs-parent="#popfettiFaqAccordion">
+                <div class="accordion-body">
+                    Because colored, marbled, and splatter vinyl records are handcrafted using blended polymer pellets, every single pressing features a unique swirl, hue, and distribution pattern. The product photos on our store showcase a reference pressing, but no two records are ever identical—your copy is completely one of a kind!
+                </div>
+            </div>
+        </div>
+
+        <!-- Question 3: Packaging & Protection -->
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="headingPackaging">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapsePackaging" aria-expanded="false" aria-controls="collapsePackaging">
+                    <div>
+                        <span class="faq-category-tag">PACKAGING &amp; SHIPPING</span>
+                        <h4 class="faq-question-text">How are Popfetti Record Shop vinyl records packaged?</h4>
+                    </div>
+                </button>
+            </h2>
+            <div id="collapsePackaging" class="accordion-collapse collapse" aria-labelledby="headingPackaging" data-bs-parent="#popfettiFaqAccordion">
+                <div class="accordion-body">
+                    Every LP, 2XLP, and Box Set is shipped in custom double-walled acoustic Whiplash-style mailers with reinforced corner bumpers and bubble buffer wrap to prevent seam splits, bent jackets, and corner dings during transit.
+                </div>
+            </div>
+        </div>
+
+        <!-- Question 4: Multi-seller Shipping -->
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="headingMultiSeller">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseMultiSeller" aria-expanded="false" aria-controls="collapseMultiSeller">
+                    <div>
+                        <span class="faq-category-tag">SELLERS &amp; FULFILLMENT</span>
+                        <h4 class="faq-question-text">How does multi-seller shipping work on Popfetti?</h4>
+                    </div>
+                </button>
+            </h2>
+            <div id="collapseMultiSeller" class="accordion-collapse collapse" aria-labelledby="headingMultiSeller" data-bs-parent="#popfettiFaqAccordion">
+                <div class="accordion-body">
+                    Popfetti connects multiple independent record curators, pressing plants, and collector labels (such as Mondo Vinyl Vault and Rough Trade Records). If your crate contains pressings from different sellers, each merchant dispatches their portion directly from their regional warehouse (e.g., London, Manchester, Leicester) with independent carrier tracking numbers.
+                </div>
+            </div>
+        </div>
+
+        <!-- Question 5: Real-time Order Tracking -->
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="headingTracking">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTracking" aria-expanded="false" aria-controls="collapseTracking">
+                    <div>
+                        <span class="faq-category-tag">ORDERS &amp; TRACKING</span>
+                        <h4 class="faq-question-text">How do I track my order delivery in real time?</h4>
+                    </div>
+                </button>
+            </h2>
+            <div id="collapseTracking" class="accordion-collapse collapse" aria-labelledby="headingTracking" data-bs-parent="#popfettiFaqAccordion">
+                <div class="accordion-body">
+                    Once your order is marked as Shipped by the merchant, you can open <strong>My Orders &rarr; Track Order</strong> to watch the live fulfillment timeline. Our simulated transit engine updates transport nodes and regional sorting hubs in real time so you can follow your parcel from departure to your doorstep.
+                </div>
+            </div>
+        </div>
+
+        <!-- Question 6: Acoustic Grading -->
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="headingGrading">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseGrading" aria-expanded="false" aria-controls="collapseGrading">
+                    <div>
+                        <span class="faq-category-tag">QUALITY &amp; ACOUSTICS</span>
+                        <h4 class="faq-question-text">How are vinyl pressings graded and inspected?</h4>
+                    </div>
+                </button>
+            </h2>
+            <div id="collapseGrading" class="accordion-collapse collapse" aria-labelledby="headingGrading" data-bs-parent="#popfettiFaqAccordion">
+                <div class="accordion-body">
+                    Every title in our catalog undergoes rigorous acoustic and visual grading. We inspect spindle holes, edge warps, and disc centering before approving listings. All active pressings meet strict Mint (M) or Near Mint (NM) standards with dead quiet vinyl formulations.
+                </div>
+            </div>
+        </div>
+
+        <!-- Question 7: Care & Maintenance -->
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="headingCare">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseCare" aria-expanded="false" aria-controls="collapseCare">
+                    <div>
+                        <span class="faq-category-tag">VINYL CARE &amp; STORAGE</span>
+                        <h4 class="faq-question-text">How should I store and clean my vinyl records?</h4>
+                    </div>
+                </button>
+            </h2>
+            <div id="collapseCare" class="accordion-collapse collapse" aria-labelledby="headingCare" data-bs-parent="#popfettiFaqAccordion">
+                <div class="accordion-body">
+                    Always store vinyl vertically in protective anti-static inner sleeves away from direct sunlight, humidity, and heat sources. Clean your records before each play using an anti-static carbon fiber brush and record-safe cleaning solution to preserve groove fidelity and minimize surface noise.
+                </div>
+            </div>
+        </div>
+
     </div>
 </div>

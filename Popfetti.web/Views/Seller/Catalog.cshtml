@@ -1,12 +1,33 @@
 @model Popfetti.Models.ViewModels.SellerCatalogVM
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<ApplicationUser> UserManager
 @{
     Layout = "_WorkspaceLayout";
     ViewData["Title"] = "Vinyl Catalog Management";
     ViewData["ModuleTitle"] = "Vinyl Catalog Management";
+    var currentSeller = await UserManager.GetUserAsync(User);
+    var sellerShopName = currentSeller?.ShopName?.Trim() ?? "";
+    bool hasShopName = !string.IsNullOrWhiteSpace(sellerShopName);
 }
 
 <div class="w-100">
     <div id="catalogAlertBox" class="alert d-none rounded-0 border-2 border-dark mb-4 fw-bold"></div>
+
+    @if (!hasShopName)
+    {
+        <div class="alert alert-warning rounded-0 border-2 border-dark mb-4 p-3 d-flex flex-wrap align-items-center justify-content-between gap-3" style="box-shadow: 0 4px 14px rgba(0,0,0,0.06);">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-shop-window text-dark fs-4"></i>
+                <div>
+                    <strong class="text-uppercase">Storefront Profile Incomplete:</strong>
+                    <span>You must configure your <strong>Shop Name</strong> in your profile before publishing vinyl pressings to the collector catalog.</span>
+                </div>
+            </div>
+            <a asp-controller="Account" asp-action="Profile" class="btn btn-dark rounded-0 fw-bold px-3 py-1 text-uppercase small">
+                Configure Shop Name &rarr;
+            </a>
+        </div>
+    }
 
     <!-- Top Action & Search Bar -->
     <div class="bg-white p-4 border border-2 border-dark mb-4" style="box-shadow:0 8px 24px rgba(0,0,0,0.04);">
@@ -450,6 +471,27 @@
     }
 
     function openAddVinylModal() {
+        const currentShopName = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(sellerShopName));
+        if (!currentShopName || currentShopName.trim() === '') {
+            if (typeof window.showConfirmDialog === 'function') {
+                window.showConfirmDialog({
+                    title: 'Shop Name Required',
+                    message: 'You must configure your <strong>Shop / Storefront Name</strong> in your Profile before listing new vinyl pressings.<br><br>Would you like to configure your Profile now?',
+                    confirmText: 'Go to Profile',
+                    confirmClass: 'btn-danger',
+                    iconClass: 'bi bi-shop text-warning'
+                }).then(function (confirmed) {
+                    if (confirmed) {
+                        window.location.href = '@Url.Action("Profile", "Account")';
+                    }
+                });
+            } else {
+                alert('Please configure your Shop Name in your Profile before listing vinyl pressings.');
+                window.location.href = '@Url.Action("Profile", "Account")';
+            }
+            return;
+        }
+
         document.getElementById('vinylForm').reset();
         document.getElementById('vinylId').value = "0";
         document.getElementById('modalActionTitle').innerText = "Add New Vinyl Drop";

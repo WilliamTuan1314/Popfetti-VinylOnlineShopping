@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -1152,29 +1152,29 @@ namespace Popfetti.web.Controllers
             bool isCompleted = string.Equals(order.Status, "Completed", StringComparison.OrdinalIgnoreCase);
             bool isShipped = string.Equals(order.Status, "Shipped", StringComparison.OrdinalIgnoreCase) || isCompleted;
 
-            // Rule 3: Now >= shipped_at + 2 hours OR Completed
+            // Rule 3: Now >= shipped_at + 15 seconds OR Completed (Dynamic 15s station update simulation)
             bool node3Reached = false;
             DateTime? node3Time = null;
             if (shippedAt.HasValue)
             {
-                node3Reached = isCompleted || (now >= shippedAt.Value.AddHours(2));
-                node3Time = shippedAt.Value.AddHours(2);
+                node3Reached = isCompleted || (now >= shippedAt.Value.AddSeconds(15));
+                node3Time = shippedAt.Value.AddSeconds(15);
                 if (isCompleted && completedAt.HasValue && node3Time > completedAt.Value)
                 {
-                    node3Time = shippedAt.Value.AddMinutes(Math.Max(30, (completedAt.Value - shippedAt.Value).TotalMinutes * 0.3));
+                    node3Time = shippedAt.Value.AddSeconds(Math.Max(5, (completedAt.Value - shippedAt.Value).TotalSeconds * 0.3));
                 }
             }
 
-            // Rule 4: Now >= shipped_at + 12 hours OR Completed
+            // Rule 4: Now >= shipped_at + 30 seconds OR Completed (Next station in 15 seconds)
             bool node4Reached = false;
             DateTime? node4Time = null;
             if (shippedAt.HasValue)
             {
-                node4Reached = isCompleted || (now >= shippedAt.Value.AddHours(12));
-                node4Time = shippedAt.Value.AddHours(12);
+                node4Reached = isCompleted || (now >= shippedAt.Value.AddSeconds(30));
+                node4Time = shippedAt.Value.AddSeconds(30);
                 if (isCompleted && completedAt.HasValue && node4Time > completedAt.Value)
                 {
-                    node4Time = shippedAt.Value.AddMinutes(Math.Max(60, (completedAt.Value - shippedAt.Value).TotalMinutes * 0.7));
+                    node4Time = shippedAt.Value.AddSeconds(Math.Max(10, (completedAt.Value - shippedAt.Value).TotalSeconds * 0.7));
                 }
             }
 
@@ -1195,7 +1195,7 @@ namespace Popfetti.web.Controllers
                     StepIndex = 1,
                     Title = "Order Packaged & Acoustic Verified",
                     Description = "Order confirmed. Acoustic protective packaging completed at merchant warehouse.",
-                    FormattedTime = (order.PayTime ?? order.CreatedAt).ToString("MMM dd, yyyy HH:mm"),
+                    FormattedTime = (order.PayTime ?? order.CreatedAt).ToString("MMM dd, yyyy HH:mm:ss"),
                     IsReached = true,
                     IsCurrentActive = (currentActiveStep == 1),
                     IsFutureEstimated = false
@@ -1205,7 +1205,7 @@ namespace Popfetti.web.Controllers
                     StepIndex = 2,
                     Title = $"Handed Over to Carrier [{carrier}]",
                     Description = $"Parcel picked up by [{carrier}] (Tracking: {trackingNumber}) and departed from [{originLocation}].",
-                    FormattedTime = shippedAt?.ToString("MMM dd, yyyy HH:mm") ?? (isShipped ? now.ToString("MMM dd, yyyy HH:mm") : "Estimated Next Step"),
+                    FormattedTime = shippedAt?.ToString("MMM dd, yyyy HH:mm:ss") ?? (isShipped ? now.ToString("MMM dd, yyyy HH:mm:ss") : "Estimated Next Step"),
                     IsReached = isShipped,
                     IsCurrentActive = (currentActiveStep == 2),
                     IsFutureEstimated = !isShipped
@@ -1215,7 +1215,7 @@ namespace Popfetti.web.Controllers
                     StepIndex = 3,
                     Title = "Departed Regional Sorting Hub",
                     Description = $"Processed at [{originLocation}] Regional Distribution Hub. In transit to destination [{buyerCity}].",
-                    FormattedTime = node3Reached ? node3Time?.ToString("MMM dd, yyyy HH:mm") ?? "" : "Estimated Next Step (+2h)",
+                    FormattedTime = node3Reached ? node3Time?.ToString("MMM dd, yyyy HH:mm:ss") ?? "" : "Estimated Next Step (+15s)",
                     IsReached = node3Reached,
                     IsCurrentActive = (currentActiveStep == 3),
                     IsFutureEstimated = !node3Reached
@@ -1225,7 +1225,7 @@ namespace Popfetti.web.Controllers
                     StepIndex = 4,
                     Title = "Arrival at Local Delivery Depot & Out for Delivery",
                     Description = $"Arrived at local delivery depot in [{buyerCity}, {buyerPostalCode}]. Courier is out for delivery.",
-                    FormattedTime = node4Reached ? node4Time?.ToString("MMM dd, yyyy HH:mm") ?? "" : "Estimated Next Step (+12h)",
+                    FormattedTime = node4Reached ? node4Time?.ToString("MMM dd, yyyy HH:mm:ss") ?? "" : "Estimated Next Step (+30s)",
                     IsReached = node4Reached,
                     IsCurrentActive = (currentActiveStep == 4),
                     IsFutureEstimated = !node4Reached
@@ -1235,7 +1235,7 @@ namespace Popfetti.web.Controllers
                     StepIndex = 5,
                     Title = "Delivered & Signed",
                     Description = $"Delivered. Parcel signed and confirmed receipt by [{order.ReceiverName}].",
-                    FormattedTime = node5Reached ? completedAt?.ToString("MMM dd, yyyy HH:mm") ?? "" : "Awaiting Collector Confirmation",
+                    FormattedTime = node5Reached ? completedAt?.ToString("MMM dd, yyyy HH:mm:ss") ?? "" : "Awaiting Collector Confirmation",
                     IsReached = node5Reached,
                     IsCurrentActive = (currentActiveStep == 5),
                     IsFutureEstimated = !node5Reached

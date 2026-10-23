@@ -89,7 +89,7 @@
                                     </div>
                                 </td>
                                 <td class="fw-black" style="color:var(--mondo-red); font-size:1.1rem;">
-                                    &pound;@order.TotalAmount.ToString("0.00")
+                                    &pound;@(order.OrderItems.Any() ? order.OrderItems.Sum(it => it.Subtotal).ToString("0.00") : order.TotalAmount.ToString("0.00"))
                                 </td>
                                 <td>
                                     @if (isPending)

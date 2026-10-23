@@ -1,10 +1,22 @@
-﻿@*
+@*
     =============================================================================
     POPFETTI CUSTOM CONFIRMATION & ALERT MODALS
     Eliminates native browser window.confirm() and window.alert() popups
     Follows Mondo Vinyl Aesthetic: Sharp corners (rounded-0), dark header, bold typography
     =============================================================================
 *@
+
+<style>
+    /* Elevate Popfetti custom modals and their backdrop above cart drawer (z-index: 2050) */
+    #popfettiConfirmModal,
+    #popfettiAlertModal {
+        z-index: 2250 !important;
+    }
+    body.popfetti-confirm-open .modal-backdrop,
+    .modal-backdrop.popfetti-front-backdrop {
+        z-index: 2240 !important;
+    }
+</style>
 
 <!-- Popfetti Custom Confirmation Modal -->
 <div class="modal fade" id="popfettiConfirmModal" tabindex="-1" aria-labelledby="popfettiConfirmModalLabel" aria-hidden="true" data-bs-backdrop="static">
@@ -88,12 +100,25 @@
                 submitBtn.className = 'btn rounded-0 fw-black px-4 text-uppercase small ' + confirmClass;
                 submitBtn.innerText = confirmText;
 
+                document.body.classList.add('popfetti-confirm-open');
+
                 var bsModal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
                 var settled = false;
+
+                function promoteBackdrop() {
+                    setTimeout(function () {
+                        document.querySelectorAll('.modal-backdrop').forEach(function (bd) {
+                            bd.classList.add('popfetti-front-backdrop');
+                            bd.style.zIndex = '2240';
+                        });
+                    }, 10);
+                }
 
                 function cleanup() {
                     submitBtn.removeEventListener('click', onConfirm);
                     modalEl.removeEventListener('hidden.bs.modal', onDismiss);
+                    modalEl.removeEventListener('shown.bs.modal', promoteBackdrop);
+                    document.body.classList.remove('popfetti-confirm-open');
                 }
 
                 function onConfirm() {
@@ -115,7 +140,9 @@
 
                 submitBtn.addEventListener('click', onConfirm);
                 modalEl.addEventListener('hidden.bs.modal', onDismiss);
+                modalEl.addEventListener('shown.bs.modal', promoteBackdrop);
 
+                promoteBackdrop();
                 bsModal.show();
             });
         };
@@ -141,8 +168,19 @@
                 var iconEl = document.getElementById('popfettiAlertIcon');
                 iconEl.className = iconClass + ' fs-5';
 
+                document.body.classList.add('popfetti-confirm-open');
+
                 var bsModal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
                 var timer = null;
+
+                function promoteBackdrop() {
+                    setTimeout(function () {
+                        document.querySelectorAll('.modal-backdrop').forEach(function (bd) {
+                            bd.classList.add('popfetti-front-backdrop');
+                            bd.style.zIndex = '2240';
+                        });
+                    }, 10);
+                }
 
                 function onHidden() {
                     if (timer) {
@@ -150,10 +188,14 @@
                         timer = null;
                     }
                     modalEl.removeEventListener('hidden.bs.modal', onHidden);
+                    modalEl.removeEventListener('shown.bs.modal', promoteBackdrop);
+                    document.body.classList.remove('popfetti-confirm-open');
                     resolve();
                 }
 
                 modalEl.addEventListener('hidden.bs.modal', onHidden);
+                modalEl.addEventListener('shown.bs.modal', promoteBackdrop);
+                promoteBackdrop();
                 bsModal.show();
 
                 if (duration > 0) {

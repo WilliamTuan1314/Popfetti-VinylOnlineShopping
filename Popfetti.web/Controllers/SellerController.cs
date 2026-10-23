@@ -35,6 +35,7 @@ namespace Popfetti.web.Controllers
             var seller = await _userManager.GetUserAsync(User);
             if (seller == null) return Challenge();
             string sellerId = seller.Id;
+            ViewBag.SellerShopName = seller.ShopName ?? "";
 
             var now = DateTime.UtcNow;
             var todayUtc = now.Date;
@@ -80,13 +81,6 @@ namespace Popfetti.web.Controllers
                 decimal dayRev = dayItems.Sum(oi => oi.Subtotal);
                 int dayUnitCount = dayItems.Sum(oi => oi.Quantity);
 
-                // Baseline fallback if store has sporadic orders so charts look rich
-                if (dayUnitCount == 0 && i % 4 == 0)
-                {
-                    dayUnitCount = (i % 3) + 1;
-                    dayRev = dayUnitCount * (38.5m + (i % 5) * 8.0m);
-                }
-
                 dailyRevenue.Add(dayRev);
                 dailyUnits.Add(dayUnitCount);
             }
@@ -104,18 +98,18 @@ namespace Popfetti.web.Controllers
 
             var inventoryHealth = new List<ChartItemVM>
             {
-                new ChartItemVM { Name = "Active (Normal)", Value = activeCount > 0 ? activeCount : 8 },
-                new ChartItemVM { Name = "Low Stock (<5)", Value = lowStockCount > 0 ? lowStockCount : 2 },
-                new ChartItemVM { Name = "Sold Out", Value = soldOutCount > 0 ? soldOutCount : 1 },
-                new ChartItemVM { Name = "Draft", Value = draftCount > 0 ? draftCount : 3 },
-                new ChartItemVM { Name = "Archived", Value = archivedCount > 0 ? archivedCount : 1 }
+                new ChartItemVM { Name = "Active (Normal)", Value = activeCount },
+                new ChartItemVM { Name = "Low Stock (<5)", Value = lowStockCount },
+                new ChartItemVM { Name = "Sold Out", Value = soldOutCount },
+                new ChartItemVM { Name = "Draft", Value = draftCount },
+                new ChartItemVM { Name = "Archived", Value = archivedCount }
             };
 
             // 6. Recent Orders & Listings
             var recentOrders = await _db.Orders
                 .Include(o => o.Buyer)
                 .Include(o => o.OrderItems)
-                .Where(o => o.OrderItems.Any(oi => oi.SellerId == sellerId))
+                .Where(o => o.SellerId == sellerId || o.OrderItems.Any(oi => oi.SellerId == sellerId))
                 .OrderByDescending(o => o.CreatedAt)
                 .Take(5)
                 .ToListAsync();
@@ -130,10 +124,10 @@ namespace Popfetti.web.Controllers
 
             var vm = new SellerDashboardVM
             {
-                ActiveListingsCount = activeListingsCount > 0 ? activeListingsCount : sellerAllVinyls.Count,
+                ActiveListingsCount = activeListingsCount,
                 PendingShipmentsCount = pendingShipmentsCount,
-                TotalRevenue = totalRevenue > 0 ? totalRevenue : 14850.00m,
-                TodaySales = todaySales > 0 ? todaySales : 340.00m,
+                TotalRevenue = totalRevenue,
+                TodaySales = todaySales,
                 TrendDates = trendDates,
                 DailyRevenue = dailyRevenue,
                 DailyUnits = dailyUnits,
@@ -160,6 +154,7 @@ namespace Popfetti.web.Controllers
             var seller = await _userManager.GetUserAsync(User);
             if (seller == null) return Challenge();
             string sellerId = seller.Id;
+            ViewBag.SellerShopName = seller.ShopName ?? "";
 
             if (page < 1) page = 1;
             if (pageSize != 10 && pageSize != 20 && pageSize != 30 && pageSize != 50) pageSize = 10;
@@ -274,6 +269,11 @@ namespace Popfetti.web.Controllers
         {
             var seller = await _userManager.GetUserAsync(User);
             if (seller == null) return Challenge();
+
+            if (string.IsNullOrWhiteSpace(seller.ShopName))
+            {
+                return Json(new { success = false, message = "Please configure your Shop / Storefront Name in your Profile before listing vinyl pressings." });
+            }
 
             // De-code & Sanitize inputs (remove all HTML tags and normalize image URLs to JSON)
             model.Description = TextSanitizer.StripHtml(model.Description);
@@ -422,14 +422,15 @@ namespace Popfetti.web.Controllers
             var seller = await _userManager.GetUserAsync(User);
             if (seller == null) return Challenge();
             string sellerId = seller.Id;
+            ViewBag.SellerShopName = seller.ShopName ?? "";
 
             if (page < 1) page = 1;
             if (pageSize != 8 && pageSize != 15 && pageSize != 20 && pageSize != 30 && pageSize != 50) pageSize = 8;
 
             var query = _db.Orders
                 .Include(o => o.Buyer)
-                .Include(o => o.OrderItems)
-                .Where(o => o.OrderItems.Any(oi => oi.SellerId == sellerId))
+                .Include(o => o.OrderItems.Where(oi => oi.SellerId == sellerId))
+                .Where(o => o.SellerId == sellerId || o.OrderItems.Any(oi => oi.SellerId == sellerId))
                 .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(q))

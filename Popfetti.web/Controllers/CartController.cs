@@ -278,6 +278,34 @@ namespace Popfetti.web.Controllers
             return await GetCart();
         }
 
+        // Batch remove selected items
+        [HttpPost]
+        public async Task<IActionResult> BatchRemove([FromBody] BatchRemoveCartItemsRequest req)
+        {
+            if (!User.Identity?.IsAuthenticated ?? true)
+            {
+                return Json(new { success = false, isAuth = false });
+            }
+
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return Challenge();
+
+            if (req?.CartIds != null && req.CartIds.Any())
+            {
+                var items = await _db.ShoppingCarts
+                    .Where(c => c.ApplicationUserId == user.Id && req.CartIds.Contains(c.Id))
+                    .ToListAsync();
+
+                if (items.Any())
+                {
+                    _db.ShoppingCarts.RemoveRange(items);
+                    await _db.SaveChangesAsync();
+                }
+            }
+
+            return await GetCart();
+        }
+
         // =========================================================================
         // 5. CLEAR CART
         // =========================================================================
@@ -306,10 +334,10 @@ namespace Popfetti.web.Controllers
         }
 
         // =========================================================================
-        // 6. CHECKOUT: ADDRESS CHECK & DIRECT PAYMENT FLOW
+        // 6. CHECKOUT: ADDRESS CHECK & DIRECT PAYMENT FLOW (Supports item selection)
         // =========================================================================
         [HttpPost]
-        public async Task<IActionResult> Checkout()
+        public async Task<IActionResult> Checkout([FromBody] CheckoutRequest? req)
         {
             if (!User.Identity?.IsAuthenticated ?? true)
             {
@@ -327,15 +355,21 @@ namespace Popfetti.web.Controllers
             var user = await _userManager.GetUserAsync(User);
             if (user == null) return Challenge();
 
-            // 1. Check if cart is empty
-            var cartItems = await _db.ShoppingCarts
+            // 1. Check if cart is empty or filter by user selected items
+            var cartQuery = _db.ShoppingCarts
                 .Include(c => c.Vinyl)
-                .Where(c => c.ApplicationUserId == user.Id)
-                .ToListAsync();
+                .Where(c => c.ApplicationUserId == user.Id);
+
+            if (req?.SelectedCartIds != null && req.SelectedCartIds.Any())
+            {
+                cartQuery = cartQuery.Where(c => req.SelectedCartIds.Contains(c.Id));
+            }
+
+            var cartItems = await cartQuery.ToListAsync();
 
             if (!cartItems.Any())
             {
-                return Json(new { success = false, message = "Your record crate is empty." });
+                return Json(new { success = false, message = "Please select at least one vinyl pressing from your crate to proceed." });
             }
 
             // 2. Check address presence in UserAddresses
@@ -379,14 +413,20 @@ namespace Popfetti.web.Controllers
                 return Json(new { success = false, message = errors });
             }
 
-            var cartItems = await _db.ShoppingCarts
+            var cartQuery = _db.ShoppingCarts
                 .Include(c => c.Vinyl)
-                .Where(c => c.ApplicationUserId == user.Id)
-                .ToListAsync();
+                .Where(c => c.ApplicationUserId == user.Id);
+
+            if (req.SelectedCartIds != null && req.SelectedCartIds.Any())
+            {
+                cartQuery = cartQuery.Where(c => req.SelectedCartIds.Contains(c.Id));
+            }
+
+            var cartItems = await cartQuery.ToListAsync();
 
             if (!cartItems.Any())
             {
-                return Json(new { success = false, message = "Your record crate is empty." });
+                return Json(new { success = false, message = "Please select at least one vinyl pressing from your crate to proceed." });
             }
 
             using var transaction = await _db.Database.BeginTransactionAsync();
