@@ -55,6 +55,12 @@ builder.Services.AddScoped<IDbInitializer, DbInitializer>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IEmailSender, EmailSender>();
 
+// Configure Antiforgery to accept RequestVerificationToken header
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "RequestVerificationToken";
+});
+
 // 6. Register MVC controllers and views (support Razor runtime compilation in debug mode)
 var mvcBuilder = builder.Services.AddControllersWithViews();
 #if DEBUG

@@ -191,27 +191,35 @@
 
 @section Scripts {
 <script>
-    document.addEventListener("DOMContentLoaded", function () {
-        const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
-        const token = tokenInput ? tokenInput.value : "";
-        const alertBox = document.getElementById("userAlertBox");
+    (function () {
+        function initUserManagement() {
+            const alertBox = document.getElementById("userAlertBox");
 
-        function showAlert(msg, isSuccess) {
-            alertBox.className = `alert rounded-0 border-2 border-dark mb-4 fw-bold ${isSuccess ? "alert-success" : "alert-danger"}`;
-            alertBox.innerText = msg;
-            alertBox.classList.remove("d-none");
-            window.scrollTo({ top: 0, behavior: "smooth" });
-            if (window.autoDismissBannerAlert) {
-                window.autoDismissBannerAlert(alertBox, 1800);
+            function showAlert(msg, isSuccess) {
+                if (!alertBox) return;
+                alertBox.className = `alert rounded-0 border-2 border-dark mb-4 fw-bold ${isSuccess ? "alert-success" : "alert-danger"}`;
+                alertBox.innerText = msg;
+                alertBox.classList.remove("d-none");
+                if (window.autoDismissBannerAlert) {
+                    window.autoDismissBannerAlert(alertBox, 2200);
+                }
             }
-        }
 
-        document.querySelectorAll(".toggle-status-btn").forEach(btn => {
-            btn.addEventListener("click", function () {
-                const userId = this.getAttribute("data-id");
-                const targetStatus = this.getAttribute("data-target");
-                const userName = this.getAttribute("data-name");
+            document.addEventListener("click", function (e) {
+                const targetBtn = e.target.closest(".toggle-status-btn");
+                if (!targetBtn) return;
+                if (targetBtn.disabled) return;
+
+                const userId = targetBtn.getAttribute("data-id");
+                const targetStatus = targetBtn.getAttribute("data-target");
+                const userName = targetBtn.getAttribute("data-name") || "User";
                 const isDisable = targetStatus === "Disabled";
+
+                const originalClass = targetBtn.className;
+                const originalText = targetBtn.textContent.trim();
+
+                const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+                const token = tokenInput ? tokenInput.value : "";
 
                 window.showConfirmDialog({
                     title: isDisable ? "Disable User Account" : "Enable User Account",
@@ -224,31 +232,91 @@
                 }).then(confirmed => {
                     if (!confirmed) return;
 
-                    const formData = new FormData();
-                    formData.append("userId", userId);
-                    formData.append("newStatus", isDisable ? "Suspended" : "Active");
+                    targetBtn.disabled = true;
+                    targetBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+
+                    const params = new URLSearchParams();
+                    params.append("userId", userId);
+                    params.append("newStatus", isDisable ? "Suspended" : "Active");
+                    if (token) {
+                        params.append("__RequestVerificationToken", token);
+                    }
+
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 6000);
 
                     fetch("/Admin/ToggleUserStatus", {
                         method: "POST",
-                        body: formData,
                         headers: {
+                            "Content-Type": "application/x-www-form-urlencoded",
                             "RequestVerificationToken": token,
                             "X-Requested-With": "XMLHttpRequest"
-                        }
+                        },
+                        body: params.toString(),
+                        signal: controller.signal
                     })
-                    .then(res => res.json())
+                    .then(res => {
+                        clearTimeout(timeoutId);
+                        return res.json().catch(() => {
+                            throw new Error("Invalid response received from server.");
+                        });
+                    })
                     .then(data => {
-                        showAlert(data.message, data.success);
-                        if (data.success) {
-                            setTimeout(() => location.reload(), 600);
+                        clearTimeout(timeoutId);
+                        if (data && data.success) {
+                            const badge = document.getElementById("status-badge-" + userId);
+                            if (isDisable) {
+                                if (badge) {
+                                    badge.className = "badge bg-secondary rounded-0 fw-bold px-2 py-1 text-uppercase";
+                                    badge.textContent = "Disabled";
+                                }
+                                targetBtn.className = "btn btn-sm btn-success rounded-0 fw-bold toggle-status-btn px-3";
+                                targetBtn.innerHTML = "Enable";
+                                targetBtn.setAttribute("data-target", "Active");
+                            } else {
+                                if (badge) {
+                                    badge.className = "badge bg-success rounded-0 fw-bold px-2 py-1 text-uppercase";
+                                    badge.textContent = "Active";
+                                }
+                                targetBtn.className = "btn btn-sm btn-warning text-dark rounded-0 fw-bold toggle-status-btn px-3";
+                                targetBtn.innerHTML = "Disable";
+                                targetBtn.setAttribute("data-target", "Disabled");
+                            }
+
+                            showAlert(data.message || (isDisable ? "Account disabled successfully." : "Account enabled successfully."), true);
+                        } else {
+                            targetBtn.className = originalClass;
+                            targetBtn.innerHTML = originalText;
+                            showAlert((data && data.message) || "Failed to update user status.", false);
                         }
                     })
                     .catch(err => {
-                        showAlert("An unexpected network error occurred.", false);
+                        clearTimeout(timeoutId);
+                        console.error("Toggle user error:", err);
+                        targetBtn.className = originalClass;
+                        targetBtn.innerHTML = originalText;
+                        const msg = err.name === 'AbortError'
+                            ? "Operation timed out after 6 seconds. Please refresh the page to confirm status."
+                            : (err.message || "An unexpected network error occurred. Please try again.");
+                        showAlert(msg, false);
+                    })
+                    .finally(() => {
+                        clearTimeout(timeoutId);
+                        targetBtn.disabled = false;
+                        if (targetBtn.innerHTML.includes("spinner-border")) {
+                            const currentTarget = targetBtn.getAttribute("data-target");
+                            targetBtn.innerHTML = (currentTarget === "Active") ? "Enable" : "Disable";
+                        }
                     });
                 });
             });
-        });
-    });
+        }
+
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", initUserManagement);
+        } else {
+            initUserManagement();
+        }
+    })();
 </script>
 }

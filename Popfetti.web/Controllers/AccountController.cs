@@ -386,115 +386,138 @@ namespace Popfetti.web.Controllers
             return View(model);
         }
 
+        // GET: /Account/UpdateProfile (Safe redirect fallback for refresh)
+        [HttpGet]
+        [Authorize]
+        public IActionResult UpdateProfile() => RedirectToAction("Profile");
+
         [HttpPost]
         [Authorize]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateProfile(ProfileViewModel model)
         {
-            var user = await _userManager.GetUserAsync(User);
-            if (user == null)
+            try
             {
-                if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
-                    return Json(new { success = false, message = "Session expired. Please sign in again." });
-                return RedirectToAction("Login");
-            }
-
-            // 1. Validate and process avatar upload if provided
-            if (model.AvatarFile != null && model.AvatarFile.Length > 0)
-            {
-                // Frontend and backend limit: <= 2MB (2 * 1024 * 1024 bytes)
-                if (model.AvatarFile.Length > 2 * 1024 * 1024)
+                var user = await _userManager.GetUserAsync(User);
+                if (user == null)
                 {
-                    string msg = "Avatar file size exceeds the 2MB limit.";
                     if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
-                        return Json(new { success = false, message = msg });
-                    ModelState.AddModelError("AvatarFile", msg);
-                    model.AvatarUrl = user.AvatarUrl;
+                        return Json(new { success = false, message = "Session expired. Please sign in again." });
+                    return RedirectToAction("Login");
+                }
+
+                // 1. Validate and process avatar upload if provided
+                if (model.AvatarFile != null && model.AvatarFile.Length > 0)
+                {
+                    // Frontend and backend limit: <= 2MB (2 * 1024 * 1024 bytes)
+                    if (model.AvatarFile.Length > 2 * 1024 * 1024)
+                    {
+                        string msg = "Avatar file size exceeds the 2MB limit.";
+                        if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+                            return Json(new { success = false, message = msg });
+                        ModelState.AddModelError("AvatarFile", msg);
+                        model.AvatarUrl = user.AvatarUrl;
+                        return View("Profile", model);
+                    }
+
+                    // Magic Number Header Check
+                    using var stream = model.AvatarFile.OpenReadStream();
+                    if (!IsValidImageMagicNumber(stream, out string extension))
+                    {
+                        string msg = "Invalid image file format. Only JPG, PNG, and WEBP images are supported.";
+                        if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+                            return Json(new { success = false, message = msg });
+                        ModelState.AddModelError("AvatarFile", msg);
+                        model.AvatarUrl = user.AvatarUrl;
+                        return View("Profile", model);
+                    }
+
+                    // Safe rename & store into wwwroot/uploads/avatars/
+                    string uploadsFolder = Path.Combine(_env.WebRootPath, "uploads", "avatars");
+                    if (!Directory.Exists(uploadsFolder))
+                    {
+                        Directory.CreateDirectory(uploadsFolder);
+                    }
+
+                    string uniqueFileName = $"{Guid.NewGuid():N}{extension}";
+                    string filePath = Path.Combine(uploadsFolder, uniqueFileName);
+
+                    using (var fileStream = new FileStream(filePath, FileMode.Create))
+                    {
+                        stream.Position = 0;
+                        await stream.CopyToAsync(fileStream);
+                    }
+
+                    user.AvatarUrl = $"/uploads/avatars/{uniqueFileName}";
+                }
+
+                // 2. Update text fields (personal first/last name)
+                user.FirstName = model.FirstName?.Trim();
+                user.LastName = model.LastName?.Trim();
+                if (!string.IsNullOrWhiteSpace(model.FirstName) || !string.IsNullOrWhiteSpace(model.LastName))
+                {
+                    user.FullName = $"{model.FirstName} {model.LastName}".Trim();
+                }
+                else if (!string.IsNullOrWhiteSpace(model.FullName))
+                {
+                    user.FullName = model.FullName.Trim();
+                }
+
+                // 3. Update Seller-exclusive Shop / Store Name
+                bool isSeller = User.IsInRole("Seller");
+                if (!isSeller)
+                {
+                    var roles = await _userManager.GetRolesAsync(user);
+                    isSeller = roles != null && roles.Contains("Seller");
+                }
+                if (isSeller)
+                {
+                    user.ShopName = !string.IsNullOrWhiteSpace(model.ShopName) ? model.ShopName.Trim() : null;
+                }
+
+                user.PhoneNumber = model.PhoneNumber?.Trim();
+
+                var updateResult = await _userManager.UpdateAsync(user);
+                if (!updateResult.Succeeded)
+                {
+                    string errorMsg = string.Join(", ", updateResult.Errors.Select(e => e.Description));
+                    if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+                        return Json(new { success = false, message = errorMsg });
+                    ModelState.AddModelError(string.Empty, errorMsg);
                     return View("Profile", model);
                 }
 
-                // Magic Number Header Check
-                using var stream = model.AvatarFile.OpenReadStream();
-                if (!IsValidImageMagicNumber(stream, out string extension))
-                {
-                    string msg = "Invalid image file format. Only JPG, PNG, and WEBP images are supported.";
-                    if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
-                        return Json(new { success = false, message = msg });
-                    ModelState.AddModelError("AvatarFile", msg);
-                    model.AvatarUrl = user.AvatarUrl;
-                    return View("Profile", model);
-                }
+                _logger.LogInformation("Profile updated successfully for user {Email}", user.Email);
 
-                // Safe rename & store into wwwroot/uploads/avatars/
-                string uploadsFolder = Path.Combine(_env.WebRootPath, "uploads", "avatars");
-                if (!Directory.Exists(uploadsFolder))
-                {
-                    Directory.CreateDirectory(uploadsFolder);
-                }
+                string displayName = !string.IsNullOrWhiteSpace(user.FirstName)
+                    ? user.FirstName
+                    : (!string.IsNullOrWhiteSpace(user.FullName) ? user.FullName.Split(' ')[0] : user.UserName?.Split('@')[0] ?? "Collector");
 
-                string uniqueFileName = $"{Guid.NewGuid():N}{extension}";
-                string filePath = Path.Combine(uploadsFolder, uniqueFileName);
-
-                using (var fileStream = new FileStream(filePath, FileMode.Create))
-                {
-                    stream.Position = 0;
-                    await stream.CopyToAsync(fileStream);
-                }
-
-                user.AvatarUrl = $"/uploads/avatars/{uniqueFileName}";
-            }
-
-            // 2. Update text fields (personal first/last name)
-            user.FirstName = model.FirstName?.Trim();
-            user.LastName = model.LastName?.Trim();
-            if (!string.IsNullOrWhiteSpace(model.FirstName) || !string.IsNullOrWhiteSpace(model.LastName))
-            {
-                user.FullName = $"{model.FirstName} {model.LastName}".Trim();
-            }
-            else if (!string.IsNullOrWhiteSpace(model.FullName))
-            {
-                user.FullName = model.FullName.Trim();
-            }
-
-            // 3. Update Seller-exclusive Shop / Store Name
-            var userRoles = await _userManager.GetRolesAsync(user);
-            if (userRoles.Contains("Seller"))
-            {
-                user.ShopName = !string.IsNullOrWhiteSpace(model.ShopName) ? model.ShopName.Trim() : null;
-            }
-
-            user.PhoneNumber = model.PhoneNumber?.Trim();
-
-            var updateResult = await _userManager.UpdateAsync(user);
-            if (!updateResult.Succeeded)
-            {
-                string errorMsg = string.Join(", ", updateResult.Errors.Select(e => e.Description));
                 if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
-                    return Json(new { success = false, message = errorMsg });
-                ModelState.AddModelError(string.Empty, errorMsg);
+                {
+                    return Json(new
+                    {
+                        success = true,
+                        message = "Profile details updated successfully.",
+                        avatarUrl = user.AvatarUrl,
+                        displayName = displayName,
+                        shopName = user.ShopName
+                    });
+                }
+
+                TempData["SuccessMessage"] = "Profile details updated successfully.";
+                return RedirectToAction("Profile");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Profile update exception");
+                if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+                {
+                    return Json(new { success = false, message = "Error saving profile: " + ex.Message });
+                }
+                ModelState.AddModelError(string.Empty, "An error occurred while saving your profile. Please try again.");
                 return View("Profile", model);
             }
-
-            _logger.LogInformation("Profile updated successfully for user {Email}", user.Email);
-
-            string displayName = !string.IsNullOrWhiteSpace(user.FirstName)
-                ? user.FirstName
-                : (!string.IsNullOrWhiteSpace(user.FullName) ? user.FullName.Split(' ')[0] : user.UserName?.Split('@')[0] ?? "Collector");
-
-            if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
-            {
-                return Json(new
-                {
-                    success = true,
-                    message = "Profile details updated successfully.",
-                    avatarUrl = user.AvatarUrl,
-                    displayName = displayName,
-                    shopName = user.ShopName
-                });
-            }
-
-            TempData["SuccessMessage"] = "Profile details updated successfully.";
-            return RedirectToAction("Profile");
         }
 
         // =========================================================================

@@ -447,57 +447,70 @@ namespace Popfetti.web.Controllers
             return RedirectToAction("UserManagement", new { q, role, status, page, pageSize });
         }
 
+        // GET fallback for /Admin/ToggleUserStatus
+        [HttpGet]
+        public IActionResult ToggleUserStatus() => RedirectToAction("UserManagement");
+
         // POST: Toggle user account status (Active <-> Suspended)
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ToggleUserStatus(string userId, string newStatus)
         {
-            if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(newStatus))
+            try
             {
-                return Json(new { success = false, message = "Invalid parameters." });
-            }
+                if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(newStatus))
+                {
+                    return Json(new { success = false, message = "Invalid parameters." });
+                }
 
-            var user = await _userManager.FindByIdAsync(userId.Trim()) ?? await _userManager.FindByEmailAsync(userId.Trim());
-            if (user == null)
-            {
-                return Json(new { success = false, message = "User not found." });
-            }
+                var user = await _userManager.FindByIdAsync(userId.Trim()) ?? await _userManager.FindByEmailAsync(userId.Trim());
+                if (user == null)
+                {
+                    return Json(new { success = false, message = "User not found." });
+                }
 
-            // Prevent self-suspension of current logged-in administrator
-            var currentUserId = _userManager.GetUserId(User);
-            if (user.Id == currentUserId && newStatus != SD.User_Active)
-            {
-                return Json(new { success = false, message = "You cannot suspend your own administrative account." });
-            }
+                // Prevent self-suspension of current logged-in administrator
+                var currentUserId = _userManager.GetUserId(User);
+                if (user.Id == currentUserId && newStatus != SD.User_Active)
+                {
+                    return Json(new { success = false, message = "You cannot suspend your own administrative account." });
+                }
 
-            user.Status = newStatus;
-            var updateResult = await _userManager.UpdateAsync(user);
+                user.Status = newStatus;
+                var updateResult = await _userManager.UpdateAsync(user);
 
-            if (!updateResult.Succeeded)
-            {
-                return Json(new { success = false, message = "Failed to update user status." });
-            }
+                if (!updateResult.Succeeded)
+                {
+                    string errorMsg = string.Join(", ", updateResult.Errors.Select(e => e.Description));
+                    return Json(new { success = false, message = errorMsg });
+                }
 
-            // If account is frozen or suspended, immediately invalidate their security stamp
-            if (string.Equals(newStatus, "Suspended", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(newStatus, "Inactive", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(newStatus, "Banned", StringComparison.OrdinalIgnoreCase))
-            {
-                await _userManager.UpdateSecurityStampAsync(user);
-                _logger.LogWarning("Admin suspended user account {Email} ({UserId}) and invalidated security stamp.", user.Email, user.Id);
-            }
-            else
-            {
-                _logger.LogInformation("Admin activated user account {Email} ({UserId}).", user.Email, user.Id);
-            }
+                // If account is frozen or suspended, immediately invalidate their security stamp
+                if (string.Equals(newStatus, "Suspended", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(newStatus, "Inactive", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(newStatus, "Banned", StringComparison.OrdinalIgnoreCase))
+                {
+                    await _userManager.UpdateSecurityStampAsync(user);
+                    _logger.LogWarning("Admin suspended user account {Email} ({UserId}) and invalidated security stamp.", user.Email, user.Id);
+                }
+                else
+                {
+                    _logger.LogInformation("Admin activated user account {Email} ({UserId}).", user.Email, user.Id);
+                }
 
-            return Json(new
+                return Json(new
+                {
+                    success = true,
+                    message = $"User account status updated to '{newStatus}'.",
+                    userId = user.Id,
+                    status = user.Status
+                });
+            }
+            catch (Exception ex)
             {
-                success = true,
-                message = $"User account status updated to '{newStatus}'.",
-                userId = user.Id,
-                status = user.Status
-            });
+                _logger.LogError(ex, "Error toggling user status for {UserId}", userId);
+                return Json(new { success = false, message = "Server error updating user: " + ex.Message });
+            }
         }
 
         // =========================================================================

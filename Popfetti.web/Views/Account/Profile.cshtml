@@ -182,7 +182,8 @@
 
                     <div id="avatarClientError" class="text-danger small mt-2 d-none fw-bold"></div>
 
-                    <div class="mt-4 text-end">
+                    <div class="mt-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div id="profileInlineFeedback" class="small fw-bold"></div>
                         <button type="submit" id="saveProfileBtn" class="btn btn-dark rounded-0 fw-black px-4 py-2 text-uppercase" style="letter-spacing:0.04em;">
                             Save Profile Details
                         </button>
@@ -589,23 +590,119 @@
             reader.readAsDataURL(file);
         });
 
-        // 5. Profile Form AJAX submission
+        // 5. Profile Form AJAX submission (In-place save, smooth button feedback, no page displacement)
         const profileForm = document.getElementById("profileForm");
+        const saveProfileBtn = document.getElementById("saveProfileBtn");
+        const profileInlineFeedback = document.getElementById("profileInlineFeedback");
+
         profileForm.addEventListener("submit", function (e) {
             e.preventDefault();
-            const formData = new FormData(profileForm);
 
-            fetch(profileForm.action, {
-                method: "POST",
-                body: formData,
-                headers: {
-                    "X-Requested-With": "XMLHttpRequest"
+            if (saveProfileBtn) {
+                saveProfileBtn.disabled = true;
+                saveProfileBtn.classList.remove("btn-success", "btn-danger");
+                saveProfileBtn.classList.add("btn-dark");
+                saveProfileBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Saving Profile...';
+            }
+
+            if (profileInlineFeedback) {
+                profileInlineFeedback.innerHTML = '<span class="text-muted"><i class="bi bi-arrow-repeat me-1"></i>Saving details...</span>';
+            }
+
+            const tokenInput = profileForm.querySelector('input[name="__RequestVerificationToken"]');
+            const token = tokenInput ? tokenInput.value : "";
+
+            const hasAvatarFile = avatarInput && avatarInput.files && avatarInput.files.length > 0;
+            let requestBody;
+            const requestHeaders = {
+                "X-Requested-With": "XMLHttpRequest"
+            };
+            if (token) {
+                requestHeaders["RequestVerificationToken"] = token;
+            }
+
+            if (hasAvatarFile) {
+                // Real file upload: multipart/form-data
+                const formData = new FormData(profileForm);
+                if (token && !formData.has("__RequestVerificationToken")) {
+                    formData.append("__RequestVerificationToken", token);
                 }
+                requestBody = formData;
+            } else {
+                // Text fields update: application/x-www-form-urlencoded (instant, non-blocking, reliable)
+                const params = new URLSearchParams();
+                if (token) params.append("__RequestVerificationToken", token);
+
+                const userIdVal = profileForm.querySelector('input[name="UserId"]')?.value || "";
+                if (userIdVal) params.append("UserId", userIdVal);
+
+                const roleVal = profileForm.querySelector('input[name="RoleName"]')?.value || "";
+                if (roleVal) params.append("RoleName", roleVal);
+
+                const userVal = profileForm.querySelector('input[name="UserName"]')?.value || "";
+                if (userVal) params.append("UserName", userVal);
+
+                const emailVal = profileForm.querySelector('input[name="Email"]')?.value || "";
+                if (emailVal) params.append("Email", emailVal);
+
+                const firstNameVal = (document.getElementById("inputFirstName")?.value || "").trim();
+                params.append("FirstName", firstNameVal);
+
+                const lastNameVal = (document.getElementById("inputLastName")?.value || "").trim();
+                params.append("LastName", lastNameVal);
+
+                const phoneVal = (profileForm.querySelector('input[name="PhoneNumber"]')?.value || "").trim();
+                params.append("PhoneNumber", phoneVal);
+
+                const shopInput = document.getElementById("inputShopName");
+                if (shopInput) {
+                    params.append("ShopName", shopInput.value.trim());
+                }
+
+                requestHeaders["Content-Type"] = "application/x-www-form-urlencoded";
+                requestBody = params.toString();
+            }
+
+            // 10-Second AbortController to guarantee no infinite hanging
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+            fetch("/Account/UpdateProfile", {
+                method: "POST",
+                body: requestBody,
+                signal: controller.signal,
+                headers: requestHeaders
             })
-            .then(res => res.json())
+            .then(res => {
+                clearTimeout(timeoutId);
+                return res.json().catch(() => {
+                    throw new Error("Invalid response received from server.");
+                });
+            })
             .then(data => {
                 if (data.success) {
-                    showProfileAlert(true, data.message || "Profile updated successfully!");
+                    // Button feedback (Saved!)
+                    if (saveProfileBtn) {
+                        saveProfileBtn.disabled = false;
+                        saveProfileBtn.classList.remove("btn-dark", "btn-danger");
+                        saveProfileBtn.classList.add("btn-success");
+                        saveProfileBtn.innerHTML = '<i class="bi bi-check2-circle me-1"></i>Saved Successfully!';
+
+                        setTimeout(() => {
+                            if (saveProfileBtn) {
+                                saveProfileBtn.classList.remove("btn-success");
+                                saveProfileBtn.classList.add("btn-dark");
+                                saveProfileBtn.innerHTML = 'Save Profile Details';
+                            }
+                        }, 2500);
+                    }
+
+                    // In-place text feedback (Zero page displacement / scroll)
+                    if (profileInlineFeedback) {
+                        profileInlineFeedback.innerHTML = `<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>${data.message || 'Profile updated successfully!'}</span>`;
+                    }
+
+
 
                     // Real-time update top navbar display name & avatar
                     if (data.displayName) {
@@ -615,7 +712,7 @@
                     if (data.avatarUrl) {
                         const navAvatarEl = document.querySelector(".nav-user-avatar");
                         if (navAvatarEl) navAvatarEl.src = data.avatarUrl;
-                        avatarDisplay.src = data.avatarUrl;
+                        if (avatarDisplay) avatarDisplay.src = data.avatarUrl;
                     }
 
                     // Real-time update left sidebar display
@@ -640,12 +737,35 @@
                         sidebarDisplay.textContent = fullPersonal;
                     }
                 } else {
-                    showProfileAlert(false, data.message || "Failed to update profile.");
+                    if (saveProfileBtn) {
+                        saveProfileBtn.disabled = false;
+                        saveProfileBtn.innerHTML = 'Save Profile Details';
+                    }
+                    if (profileInlineFeedback) {
+                        profileInlineFeedback.innerHTML = `<span class="text-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i>${data.message || 'Failed to update profile.'}</span>`;
+                    }
                 }
             })
             .catch(err => {
-                console.error(err);
-                profileForm.submit();
+                clearTimeout(timeoutId);
+                console.error("Profile save error:", err);
+                if (saveProfileBtn) {
+                    saveProfileBtn.disabled = false;
+                    saveProfileBtn.innerHTML = 'Save Profile Details';
+                }
+                const msg = err.name === 'AbortError'
+                    ? 'Request timed out after 10 seconds. Please try again.'
+                    : (err.message || 'Network error occurred while saving profile. Please try again.');
+                if (profileInlineFeedback) {
+                    profileInlineFeedback.innerHTML = `<span class="text-danger"><i class="bi bi-wifi-off me-1"></i>${msg}</span>`;
+                }
+            })
+            .finally(() => {
+                clearTimeout(timeoutId);
+                if (saveProfileBtn && saveProfileBtn.disabled) {
+                    saveProfileBtn.disabled = false;
+                    saveProfileBtn.innerHTML = 'Save Profile Details';
+                }
             });
         });
     });

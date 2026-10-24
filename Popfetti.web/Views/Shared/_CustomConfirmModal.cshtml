@@ -3,31 +3,41 @@
     POPFETTI CUSTOM CONFIRMATION & ALERT MODALS
     Eliminates native browser window.confirm() and window.alert() popups
     Follows Mondo Vinyl Aesthetic: Sharp corners (rounded-0), dark header, bold typography
+    Bulletproof self-contained overlay architecture (zero Bootstrap backdrop conflicts)
     =============================================================================
 *@
 
 <style>
-    /* Elevate Popfetti custom modals and their backdrop above cart drawer (z-index: 2050) */
-    #popfettiConfirmModal,
-    #popfettiAlertModal {
-        z-index: 2250 !important;
+    /* Popfetti Custom Confirmation & Alert Overlays (100% self-contained, zero backdrop leaks) */
+    .popfetti-custom-overlay {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        background: rgba(0, 0, 0, 0.6) !important;
+        z-index: 999999 !important;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        box-sizing: border-box;
     }
-    body.popfetti-confirm-open .modal-backdrop,
-    .modal-backdrop.popfetti-front-backdrop {
-        z-index: 2240 !important;
+    .popfetti-custom-overlay.active {
+        display: flex !important;
     }
 </style>
 
 <!-- Popfetti Custom Confirmation Modal -->
-<div class="modal fade" id="popfettiConfirmModal" tabindex="-1" aria-labelledby="popfettiConfirmModalLabel" aria-hidden="true" data-bs-backdrop="static">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
-        <div class="modal-content rounded-0 border-2 border-dark" style="box-shadow: 0 16px 48px rgba(0,0,0,0.35);">
-            <div class="modal-header bg-dark text-white rounded-0 px-4 py-3 border-bottom border-dark">
+<div class="popfetti-custom-overlay" id="popfettiConfirmModal" role="dialog" aria-modal="true" aria-labelledby="popfettiConfirmTitle">
+    <div class="modal-dialog m-0 w-100" style="max-width: 440px;">
+        <div class="modal-content rounded-0 border-2 border-dark bg-white" style="box-shadow: 0 20px 60px rgba(0,0,0,0.5);">
+            <div class="modal-header bg-dark text-white rounded-0 px-4 py-3 border-bottom border-dark d-flex justify-content-between align-items-center">
                 <h5 class="modal-title fw-black text-uppercase d-flex align-items-center gap-2 m-0 fs-6" id="popfettiConfirmModalLabel">
                     <i id="popfettiConfirmIcon" class="bi bi-exclamation-triangle-fill text-warning fs-5"></i>
                     <span id="popfettiConfirmTitle">Confirmation Required</span>
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" id="popfettiConfirmCloseBtn" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4 bg-white">
                 <div id="popfettiConfirmMessage" class="fs-6 text-dark" style="line-height: 1.5;">
@@ -35,7 +45,7 @@
                 </div>
             </div>
             <div class="modal-footer bg-light rounded-0 px-4 py-3 border-top border-dark d-flex justify-content-end gap-2">
-                <button type="button" class="btn btn-outline-dark rounded-0 fw-bold px-3 text-uppercase small" id="popfettiConfirmCancelBtn" data-bs-dismiss="modal">
+                <button type="button" class="btn btn-outline-dark rounded-0 fw-bold px-3 text-uppercase small" id="popfettiConfirmCancelBtn">
                     Cancel
                 </button>
                 <button type="button" class="btn btn-danger rounded-0 fw-black px-4 text-uppercase small" id="popfettiConfirmSubmitBtn">
@@ -47,15 +57,15 @@
 </div>
 
 <!-- Popfetti Custom Alert / Notification Modal -->
-<div class="modal fade" id="popfettiAlertModal" tabindex="-1" aria-labelledby="popfettiAlertModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
-        <div class="modal-content rounded-0 border-2 border-dark" style="box-shadow: 0 16px 48px rgba(0,0,0,0.35);">
-            <div class="modal-header bg-dark text-white rounded-0 px-4 py-3 border-bottom border-dark">
+<div class="popfetti-custom-overlay" id="popfettiAlertModal" role="dialog" aria-modal="true" aria-labelledby="popfettiAlertTitle">
+    <div class="modal-dialog m-0 w-100" style="max-width: 440px;">
+        <div class="modal-content rounded-0 border-2 border-dark bg-white" style="box-shadow: 0 20px 60px rgba(0,0,0,0.5);">
+            <div class="modal-header bg-dark text-white rounded-0 px-4 py-3 border-bottom border-dark d-flex justify-content-between align-items-center">
                 <h5 class="modal-title fw-black text-uppercase d-flex align-items-center gap-2 m-0 fs-6" id="popfettiAlertModalLabel">
                     <i id="popfettiAlertIcon" class="bi bi-info-circle-fill text-info fs-5"></i>
                     <span id="popfettiAlertTitle">Notification</span>
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" id="popfettiAlertCloseBtn" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4 bg-white">
                 <div id="popfettiAlertMessage" class="fs-6 text-dark" style="line-height: 1.5;">
@@ -63,7 +73,7 @@
                 </div>
             </div>
             <div class="modal-footer bg-light rounded-0 px-4 py-3 border-top border-dark d-flex justify-content-end">
-                <button type="button" class="btn btn-dark rounded-0 fw-black px-4 text-uppercase small" data-bs-dismiss="modal">
+                <button type="button" class="btn btn-dark rounded-0 fw-black px-4 text-uppercase small" id="popfettiAlertOkBtn">
                     OK
                 </button>
             </div>
@@ -73,6 +83,16 @@
 
 <script>
     (function () {
+        // Universal helper to purge any orphaned Bootstrap modal-backdrops immediately
+        function purgeStrayBackdrops() {
+            document.querySelectorAll('.modal-backdrop').forEach(function (bd) {
+                bd.remove();
+            });
+            document.body.classList.remove('modal-open', 'popfetti-confirm-open');
+            document.body.style.removeProperty('overflow');
+            document.body.style.removeProperty('padding-right');
+        }
+
         // Global Promise-based confirmation dialog replacing window.confirm()
         window.showConfirmDialog = function (options) {
             return new Promise(function (resolve) {
@@ -84,8 +104,7 @@
                 var iconClass = options.iconClass || 'bi bi-exclamation-triangle-fill text-warning';
 
                 var modalEl = document.getElementById('popfettiConfirmModal');
-                if (!modalEl || typeof bootstrap === 'undefined') {
-                    // Fallback if modal or bootstrap is missing
+                if (!modalEl) {
                     resolve(window.confirm(message.replace(/<[^>]+>/g, '')));
                     return;
                 }
@@ -94,114 +113,113 @@
                 document.getElementById('popfettiConfirmMessage').innerHTML = message;
 
                 var iconEl = document.getElementById('popfettiConfirmIcon');
-                iconEl.className = iconClass + ' fs-5';
+                if (iconEl) iconEl.className = iconClass + ' fs-5';
 
                 var submitBtn = document.getElementById('popfettiConfirmSubmitBtn');
-                submitBtn.className = 'btn rounded-0 fw-black px-4 text-uppercase small ' + confirmClass;
-                submitBtn.innerText = confirmText;
+                var cancelBtn = document.getElementById('popfettiConfirmCancelBtn');
+                var closeBtn = document.getElementById('popfettiConfirmCloseBtn');
 
-                document.body.classList.add('popfetti-confirm-open');
+                if (submitBtn) {
+                    submitBtn.className = 'btn rounded-0 fw-black px-4 text-uppercase small ' + confirmClass;
+                    submitBtn.innerText = confirmText;
+                }
 
-                var bsModal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+                // Purge any preexisting stuck backdrops
+                purgeStrayBackdrops();
+
+                modalEl.classList.add('active');
+
                 var settled = false;
-
-                function promoteBackdrop() {
-                    setTimeout(function () {
-                        document.querySelectorAll('.modal-backdrop').forEach(function (bd) {
-                            bd.classList.add('popfetti-front-backdrop');
-                            bd.style.zIndex = '2240';
-                        });
-                    }, 10);
-                }
-
-                function cleanup() {
+                function finish(result) {
+                    if (settled) return;
+                    settled = true;
+                    modalEl.classList.remove('active');
                     submitBtn.removeEventListener('click', onConfirm);
-                    modalEl.removeEventListener('hidden.bs.modal', onDismiss);
-                    modalEl.removeEventListener('shown.bs.modal', promoteBackdrop);
-                    document.body.classList.remove('popfetti-confirm-open');
+                    cancelBtn.removeEventListener('click', onCancel);
+                    closeBtn.removeEventListener('click', onCancel);
+                    modalEl.removeEventListener('click', onBackdropClick);
+                    document.removeEventListener('keydown', onKeyDown);
+                    purgeStrayBackdrops();
+                    resolve(result);
                 }
 
-                function onConfirm() {
-                    if (!settled) {
-                        settled = true;
-                        cleanup();
-                        bsModal.hide();
-                        resolve(true);
+                function onConfirm(e) {
+                    if (e) e.preventDefault();
+                    finish(true);
+                }
+
+                function onCancel(e) {
+                    if (e) e.preventDefault();
+                    finish(false);
+                }
+
+                function onBackdropClick(e) {
+                    if (e.target === modalEl) {
+                        finish(false);
                     }
                 }
 
-                function onDismiss() {
-                    if (!settled) {
-                        settled = true;
-                        cleanup();
-                        resolve(false);
+                function onKeyDown(e) {
+                    if (e.key === 'Escape') {
+                        finish(false);
                     }
                 }
 
                 submitBtn.addEventListener('click', onConfirm);
-                modalEl.addEventListener('hidden.bs.modal', onDismiss);
-                modalEl.addEventListener('shown.bs.modal', promoteBackdrop);
-
-                promoteBackdrop();
-                bsModal.show();
+                cancelBtn.addEventListener('click', onCancel);
+                closeBtn.addEventListener('click', onCancel);
+                modalEl.addEventListener('click', onBackdropClick);
+                document.addEventListener('keydown', onKeyDown);
             });
         };
 
         // Global Promise-based alert dialog replacing window.alert() with 1-2s auto-dismiss
         window.showAlertModal = function (message, title, iconClass, autoDismissMs) {
             return new Promise(function (resolve) {
-                title = title || 'Notification';
-                iconClass = iconClass || 'bi bi-info-circle-fill text-info';
-                // Default 1800ms (1-2 seconds auto-dismiss)
-                var duration = (typeof autoDismissMs === 'number') ? autoDismissMs : 1800;
-
                 var modalEl = document.getElementById('popfettiAlertModal');
-                if (!modalEl || typeof bootstrap === 'undefined') {
+                if (!modalEl) {
                     window.alert(message ? message.replace(/<[^>]+>/g, '') : '');
                     resolve();
                     return;
                 }
 
-                document.getElementById('popfettiAlertTitle').innerText = title;
-                document.getElementById('popfettiAlertMessage').innerHTML = message;
+                document.getElementById('popfettiAlertTitle').innerText = title || 'Notification';
+                document.getElementById('popfettiAlertMessage').innerHTML = message || '';
 
                 var iconEl = document.getElementById('popfettiAlertIcon');
-                iconEl.className = iconClass + ' fs-5';
+                if (iconEl) iconEl.className = (iconClass || 'bi bi-info-circle-fill text-info') + ' fs-5';
 
-                document.body.classList.add('popfetti-confirm-open');
+                var okBtn = document.getElementById('popfettiAlertOkBtn');
+                var closeBtn = document.getElementById('popfettiAlertCloseBtn');
 
-                var bsModal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
-                var timer = null;
+                purgeStrayBackdrops();
+                modalEl.classList.add('active');
 
-                function promoteBackdrop() {
-                    setTimeout(function () {
-                        document.querySelectorAll('.modal-backdrop').forEach(function (bd) {
-                            bd.classList.add('popfetti-front-backdrop');
-                            bd.style.zIndex = '2240';
-                        });
-                    }, 10);
-                }
+                var autoTimer = null;
+                var settled = false;
 
-                function onHidden() {
-                    if (timer) {
-                        clearTimeout(timer);
-                        timer = null;
-                    }
-                    modalEl.removeEventListener('hidden.bs.modal', onHidden);
-                    modalEl.removeEventListener('shown.bs.modal', promoteBackdrop);
-                    document.body.classList.remove('popfetti-confirm-open');
+                function finish() {
+                    if (settled) return;
+                    settled = true;
+                    if (autoTimer) clearTimeout(autoTimer);
+                    modalEl.classList.remove('active');
+                    okBtn.removeEventListener('click', onOk);
+                    closeBtn.removeEventListener('click', onOk);
+                    purgeStrayBackdrops();
                     resolve();
                 }
 
-                modalEl.addEventListener('hidden.bs.modal', onHidden);
-                modalEl.addEventListener('shown.bs.modal', promoteBackdrop);
-                promoteBackdrop();
-                bsModal.show();
+                function onOk(e) {
+                    if (e) e.preventDefault();
+                    finish();
+                }
 
+                okBtn.addEventListener('click', onOk);
+                closeBtn.addEventListener('click', onOk);
+
+                var duration = (typeof autoDismissMs === 'number') ? autoDismissMs : 1800;
                 if (duration > 0) {
-                    timer = setTimeout(function () {
-                        bsModal.hide();
-                    }, duration);
+                    autoTimer = setTimeout(finish, duration);
                 }
             });
         };
@@ -209,6 +227,8 @@
         // Universal auto-dismiss helper for banner alerts (1.8s auto-dismiss)
         window.autoDismissBannerAlert = function (el, duration) {
             if (!el) return;
+            if (el._isDismissing) return;
+            el._isDismissing = true;
             duration = (typeof duration === 'number') ? duration : 1800;
 
             if (el._dismissTimer) {
@@ -220,48 +240,24 @@
             el.classList.remove('d-none');
 
             el._dismissTimer = setTimeout(function () {
-                if (window.jQuery && typeof jQuery(el).fadeOut === 'function') {
-                    jQuery(el).fadeOut(350, function () {
-                        jQuery(this).addClass('d-none').removeAttr('style');
-                    });
-                } else {
-                    el.style.transition = 'opacity 0.35s ease';
-                    el.style.opacity = '0';
-                    setTimeout(function () {
-                        el.classList.add('d-none');
-                        el.style.opacity = '';
-                    }, 350);
-                }
+                el.style.transition = 'opacity 0.35s ease';
+                el.style.opacity = '0';
+                setTimeout(function () {
+                    el.classList.add('d-none');
+                    el.style.opacity = '';
+                    el._isDismissing = false;
+                }, 350);
             }, duration);
         };
 
-        // Auto-dismiss all server-rendered alerts on DOM ready & dynamic alerts via MutationObserver
+        // Auto-dismiss all server-rendered alerts on DOM ready (zero recursive observers)
         document.addEventListener('DOMContentLoaded', function () {
-            function checkAndDismiss(alertEl) {
+            purgeStrayBackdrops();
+
+            document.querySelectorAll('.alert-success, .alert-danger').forEach(function (alertEl) {
                 if (!alertEl || alertEl.classList.contains('keep-alert') || alertEl.classList.contains('d-none')) return;
-                if (alertEl.classList.contains('alert-success') || alertEl.classList.contains('alert-danger')) {
-                    window.autoDismissBannerAlert(alertEl, 1800);
-                }
-            }
-
-            document.querySelectorAll('.alert-success, .alert-danger').forEach(checkAndDismiss);
-
-            if (window.MutationObserver) {
-                var observer = new MutationObserver(function (mutations) {
-                    mutations.forEach(function (mutation) {
-                        var target = mutation.target;
-                        if (target && target.classList && target.classList.contains('alert')) {
-                            checkAndDismiss(target);
-                        }
-                    });
-                });
-                observer.observe(document.body, {
-                    childList: true,
-                    subtree: true,
-                    attributes: true,
-                    attributeFilter: ['class']
-                });
-            }
+                window.autoDismissBannerAlert(alertEl, 1800);
+            });
         });
     })();
 </script>
