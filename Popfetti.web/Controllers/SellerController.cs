@@ -253,7 +253,6 @@ namespace Popfetti.web.Controllers
                     description = TextSanitizer.StripHtml(vinyl.Description),
                     coverImage = vinyl.CoverImage,
                     detailImages = TextSanitizer.FormatDetailImagesToLines(vinyl.DetailImages),
-                    previewAudioUrl = vinyl.PreviewAudioUrl,
                     tracklist = vinyl.Tracklist,
                     status = vinyl.Status,
                     auditStatus = vinyl.AuditStatus,
@@ -308,7 +307,6 @@ namespace Popfetti.web.Controllers
                 existing.Description = model.Description;
                 existing.CoverImage = model.CoverImage?.Trim();
                 existing.DetailImages = model.DetailImages?.Trim();
-                existing.PreviewAudioUrl = model.PreviewAudioUrl?.Trim();
                 existing.Tracklist = model.Tracklist;
                 existing.Status = model.Status;
 
@@ -344,7 +342,6 @@ namespace Popfetti.web.Controllers
                     Description = model.Description,
                     CoverImage = string.IsNullOrWhiteSpace(model.CoverImage) ? "/images/popfetti-logo.png" : model.CoverImage.Trim(),
                     DetailImages = model.DetailImages?.Trim(),
-                    PreviewAudioUrl = model.PreviewAudioUrl?.Trim(),
                     Tracklist = model.Tracklist,
                     Status = model.Status,
                     AuditStatus = SD.Audit_Pending, // Submits to Admin audit queue

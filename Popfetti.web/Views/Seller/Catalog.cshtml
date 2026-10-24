@@ -370,13 +370,9 @@
                     <!-- Section 3: Media & Rich Text -->
                     <h6 class="fw-black text-uppercase border-bottom pb-2 mb-3 text-danger">3. Artwork Media &amp; Storytelling</h6>
                     <div class="row g-3">
-                        <div class="col-12 col-md-6">
+                        <div class="col-12">
                             <label class="form-label fw-bold small text-uppercase">Primary Cover Image URL</label>
                             <input type="text" id="vinylCoverImage" name="CoverImage" class="form-control rounded-0 border-2 border-dark" placeholder="https://... or /images/..." />
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <label class="form-label fw-bold small text-uppercase">Preview Audio Slice URL (MP3/WAV)</label>
-                            <input type="text" id="vinylPreviewAudioUrl" name="PreviewAudioUrl" class="form-control rounded-0 border-2 border-dark" placeholder="https://... audio stream link" />
                         </div>
                         <div class="col-12">
                             <label class="form-label fw-bold small text-uppercase">Detail Image URLs (One URL per line or comma separated)</label>
@@ -531,7 +527,6 @@
                 document.getElementById('vinylCoverImage').value = v.coverImage || '';
                 // Guaranteed clean newline-separated URLs without JSON brackets or quotes
                 document.getElementById('vinylDetailImages').value = formatDetailImagesForEdit(v.detailImages);
-                document.getElementById('vinylPreviewAudioUrl').value = v.previewAudioUrl || '';
                 // Guaranteed clean plain text without HTML tags
                 document.getElementById('vinylDescription').value = stripHtmlClient(v.description || '');
                 document.getElementById('vinylTracklist').value = v.tracklist || '';

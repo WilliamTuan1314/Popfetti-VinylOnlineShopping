@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Popfetti.Models
@@ -63,9 +63,6 @@ namespace Popfetti.Models
         public string? CoverImage { get; set; }
 
         public string? DetailImages { get; set; } // JSON array of image URLs
-
-        [MaxLength(500)]
-        public string? PreviewAudioUrl { get; set; }
 
         public string? Tracklist { get; set; }
 
