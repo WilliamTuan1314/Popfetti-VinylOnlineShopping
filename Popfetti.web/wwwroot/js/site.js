@@ -491,14 +491,179 @@ $(function () {
     });
 
     // =========================================================================
-    // 8. Checkout Flow: Address Interception & Direct Payment Execution
+    // 8. Checkout Confirmation Modal & Order Placement Flow
     // =========================================================================
-    var addressModalEl = document.getElementById('checkoutAddressModal');
-    var addressModal = addressModalEl ? new bootstrap.Modal(addressModalEl) : null;
+    var checkoutConfirmModalEl = document.getElementById('checkoutConfirmModal');
+    var checkoutConfirmModal = checkoutConfirmModalEl ? new bootstrap.Modal(checkoutConfirmModalEl) : null;
 
     var paymentModalEl = document.getElementById('paymentSuccessModal');
     var paymentModal = paymentModalEl ? new bootstrap.Modal(paymentModalEl) : null;
 
+    var activeCheckoutData = null;
+
+    function renderCheckoutAddressDisplay(data) {
+        var $content = $('#checkoutAddressContent');
+        var addresses = data.addresses || [];
+        var selectedId = data.selectedAddressId;
+
+        var selected = addresses.find(function (a) { return a.id === selectedId; });
+        if (!selected && addresses.length > 0) {
+            selected = addresses.find(function (a) { return a.isDefault; }) || addresses[0];
+            data.selectedAddressId = selected.id;
+        }
+
+        if (selected) {
+            $content.html(
+                '<div class="d-flex align-items-center gap-2 mb-1">' +
+                    '<span class="fw-black text-dark fs-6">' + selected.recipientName + '</span>' +
+                    '<span class="text-muted small fw-bold font-monospace">(' + selected.phone + ')</span>' +
+                    (selected.isDefault ? '<span class="badge bg-dark rounded-0 px-2 py-0 small text-uppercase" style="font-size:0.65rem;">Default</span>' : '') +
+                '</div>' +
+                '<div class="small text-muted text-break font-monospace">' + selected.formattedAddress + '</div>'
+            );
+            $('#btnToggleAddressText').text('Change / Switch ›');
+        } else {
+            $content.html(
+                '<div class="text-danger fw-bold small d-flex align-items-center gap-2">' +
+                    '<i class="bi bi-exclamation-triangle-fill fs-5"></i>' +
+                    '<span>No shipping address found. Click here to add a delivery destination.</span>' +
+                '</div>'
+            );
+            $('#btnToggleAddressText').text('+ Add Address');
+        }
+
+        // Render saved address switcher list
+        var $savedList = $('#checkoutSavedAddressesList');
+        if (addresses.length === 0) {
+            $savedList.html('<div class="text-muted small text-center py-2">No saved addresses on file.</div>');
+        } else {
+            var html = addresses.map(function (a) {
+                var isChecked = (selected && selected.id === a.id);
+                return (
+                    '<div class="p-2 border border-dark d-flex align-items-center justify-content-between js-addr-choice ' + (isChecked ? 'bg-light border-2' : '') + '" data-id="' + a.id + '" style="cursor:pointer;">' +
+                        '<div>' +
+                            '<div class="small fw-bold text-dark">' + a.recipientName + ' <span class="text-muted font-monospace">(' + a.phone + ')</span> ' + (a.isDefault ? '<span class="badge bg-dark text-white rounded-0 px-1" style="font-size:0.6rem;">Default</span>' : '') + '</div>' +
+                            '<div class="small text-muted font-monospace">' + a.formattedAddress + '</div>' +
+                        '</div>' +
+                        '<input type="radio" class="form-check-input m-0 rounded-0 border-dark" name="checkoutAddressRadio" value="' + a.id + '" ' + (isChecked ? 'checked' : '') + ' style="cursor:pointer;" />' +
+                    '</div>'
+                );
+            }).join('');
+            $savedList.html(html);
+        }
+    }
+
+    function renderCheckoutItems(items) {
+        var $container = $('#checkoutItemsContainer');
+        $('#checkoutItemCount').text(items.length);
+
+        if (!items || items.length === 0) {
+            $container.html('<div class="text-muted small text-center py-3">No pressings selected.</div>');
+            return;
+        }
+
+        var html = items.map(function (it) {
+            return (
+                '<div class="d-flex align-items-center gap-3 pb-2 border-bottom">' +
+                    '<img src="' + it.imageUrl + '" alt="' + it.title + '" class="border border-dark object-fit-cover flex-shrink-0" style="width:58px; height:58px;" />' +
+                    '<div class="flex-grow-1 min-w-0">' +
+                        '<div class="fw-bold text-dark text-truncate" style="font-size:0.9rem;" title="' + it.title + '">' + it.title + '</div>' +
+                        '<div class="small text-muted font-monospace">Qty: <b>' + it.count + '</b> &bull; Unit: ' + it.formattedPrice + '</div>' +
+                        '<div class="small text-muted" style="font-size:11px;">Seller: ' + it.sellerName + '</div>' +
+                    '</div>' +
+                    '<div class="text-end flex-shrink-0">' +
+                        '<div class="fw-black font-monospace fs-6" style="color:var(--mondo-red, #d63021); font-weight:800;">' + it.formattedSubtotal + '</div>' +
+                    '</div>' +
+                '</div>'
+            );
+        }).join('');
+
+        $container.html(html);
+    }
+
+    // Toggle Address Selector Box
+    $('#checkoutSelectedAddressCard, #btnToggleAddressList').on('click', function (e) {
+        e.preventDefault();
+        var $box = $('#checkoutAddressSelectorBox');
+        if ($box.hasClass('d-none')) {
+            $box.removeClass('d-none');
+            if (activeCheckoutData && (!activeCheckoutData.addresses || activeCheckoutData.addresses.length === 0)) {
+                $('#checkoutInlineAddressForm').removeClass('d-none');
+            }
+        } else {
+            $box.addClass('d-none');
+        }
+    });
+
+    // Select address from list
+    $(document).on('click', '.js-addr-choice', function () {
+        var id = parseInt($(this).data('id'), 10);
+        if (activeCheckoutData) {
+            activeCheckoutData.selectedAddressId = id;
+            renderCheckoutAddressDisplay(activeCheckoutData);
+            $('#checkoutAddressSelectorBox').addClass('d-none');
+        }
+    });
+
+    // Toggle Inline Add Address form
+    $('#btnShowAddAddressForm').on('click', function () {
+        $('#checkoutInlineAddressForm').removeClass('d-none');
+        $('#qaRecipientName').trigger('focus');
+    });
+
+    $('#btnCancelQuickAddress').on('click', function () {
+        $('#checkoutInlineAddressForm').addClass('d-none');
+    });
+
+    // Submit Quick Add Address Form inside Modal
+    $('#quickAddressForm').on('submit', function (e) {
+        e.preventDefault();
+        var form = this;
+        if (!form.checkValidity()) {
+            form.classList.add('was-validated');
+            return;
+        }
+
+        var $btn = $('#btnSaveQuickAddress');
+        $btn.prop('disabled', true).text('Saving...');
+
+        var payload = {
+            recipientName: $('#qaRecipientName').val().trim(),
+            phone: $('#qaPhone').val().trim(),
+            addressLine1: $('#qaAddress1').val().trim(),
+            city: $('#qaCity').val().trim(),
+            postalCode: $('#qaPostalCode').val().trim()
+        };
+
+        $.ajax({
+            url: '/Cart/QuickAddAddress',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(payload),
+            success: function (res) {
+                $btn.prop('disabled', false).text('Save & Use Address');
+                if (res.success) {
+                    if (activeCheckoutData) {
+                        activeCheckoutData.addresses = res.addresses;
+                        activeCheckoutData.selectedAddressId = res.selectedAddressId;
+                        renderCheckoutAddressDisplay(activeCheckoutData);
+                    }
+                    $('#checkoutInlineAddressForm').addClass('d-none');
+                    $('#checkoutAddressSelectorBox').addClass('d-none');
+                    form.reset();
+                    form.classList.remove('was-validated');
+                } else {
+                    alert(res.message || 'Could not save address.');
+                }
+            },
+            error: function () {
+                $btn.prop('disabled', false).text('Save & Use Address');
+                alert('A network error occurred while saving address.');
+            }
+        });
+    });
+
+    // Click "Proceed to Checkout" in Cart Drawer
     $('#cartDrawerCheckoutBtn').on('click', function (e) {
         e.preventDefault();
         var $btn = $(this);
@@ -526,123 +691,178 @@ $(function () {
             return false;
         }
 
-        // Disable button during checkout request
-        $btn.addClass('disabled').text('Processing Checkout...');
+        $btn.addClass('disabled').text('Loading Checkout...');
 
+        // Fetch Checkout Preview
         $.ajax({
-            url: '/Cart/Checkout',
+            url: '/Cart/GetCheckoutPreview',
             type: 'POST',
             contentType: 'application/json',
             data: JSON.stringify({ selectedCartIds: selectedIds }),
-            success: function (res) {
+            success: function (data) {
                 $btn.removeClass('disabled').text('Proceed to Checkout');
 
-                if (!res.isAuth && res.loginUrl) {
-                    window.location.href = res.loginUrl;
+                if (!data.isAuth) {
+                    window.location.href = '/Account/Login?returnUrl=' + encodeURIComponent(window.location.pathname);
                     return;
                 }
 
-                if (res.needsAddress) {
-                    // Branch A: Buyer has no address -> Intercept with Add Shipping Address Modal
-                    closeCartDrawer();
-                    if (addressModal) {
-                        addressModal.show();
-                    }
-                    return;
-                }
-
-                if (res.success) {
-                    // Branch B: Payment Successful!
-                    closeCartDrawer();
-                    $('#paymentSuccessTotal').text(res.totalPaid || '£0.00');
-                    if (paymentModal) {
-                        paymentModal.show();
-                    }
-                    selectedIds.forEach(function (id) { selectedCartIds.delete(id); });
-                    fetchCart(); // Refreshes crate
-                } else {
+                if (!data.success) {
                     if (typeof window.showAlertModal === 'function') {
-                        window.showAlertModal(res.message || 'Payment processing could not be completed.', 'Checkout Notice', 'bi bi-credit-card text-danger');
+                        window.showAlertModal(data.message || 'Unable to prepare checkout.', 'Checkout Notice', 'bi bi-exclamation-triangle-fill text-danger');
                     } else {
-                        alert(res.message || 'Payment processing could not be completed.');
+                        alert(data.message || 'Unable to prepare checkout.');
                     }
+                    return;
+                }
+
+                activeCheckoutData = data;
+                activeCheckoutData.selectedCartIds = selectedIds;
+
+                // Populate Modal Content
+                renderCheckoutAddressDisplay(activeCheckoutData);
+                renderCheckoutItems(activeCheckoutData.items || []);
+
+                $('#checkoutSubtotalText').text(data.formattedSubtotal || '£0.00');
+                $('#checkoutShippingFeeText').text('+ ' + (data.formattedShippingFee || '£0.00'));
+                $('#checkoutTotalAmountText').text(data.formattedTotalAmount || '£0.00');
+                $('#btnPayNowAmount').text(data.formattedTotalAmount || '£0.00');
+
+                // Close Drawer & Open Checkout Confirmation Modal
+                closeCartDrawer();
+                if (checkoutConfirmModal) {
+                    checkoutConfirmModal.show();
                 }
             },
             error: function () {
                 $btn.removeClass('disabled').text('Proceed to Checkout');
                 if (typeof window.showAlertModal === 'function') {
-                    window.showAlertModal('A server error occurred during checkout processing.', 'Server Error', 'bi bi-wifi-off text-danger');
+                    window.showAlertModal('A server error occurred while preparing your checkout.', 'Server Error', 'bi bi-wifi-off text-danger');
                 } else {
-                    alert('A server error occurred during checkout processing.');
+                    alert('A server error occurred while preparing your checkout.');
                 }
             }
         });
     });
 
-    // Submit Add Address and Complete Payment
-    $('#checkoutAddressForm').on('submit', function (e) {
-        e.preventDefault();
-        var form = this;
-        if (!form.checkValidity()) {
-            form.classList.add('was-validated');
-            return;
-        }
+    // Execute Order Placement (payNow = true or false)
+    function executePlaceOrder(payNow) {
+        if (!activeCheckoutData) return;
 
-        var selectedIds = Array.from(selectedCartIds);
-        if (selectedIds.length === 0) {
+        if (!activeCheckoutData.selectedAddressId) {
+            // Require address
+            $('#checkoutAddressSelectorBox').removeClass('d-none');
+            $('#checkoutInlineAddressForm').removeClass('d-none');
+            $('#qaRecipientName').trigger('focus');
             if (typeof window.showAlertModal === 'function') {
-                window.showAlertModal('Please select at least one vinyl pressing from your crate.', 'Selection Required', 'bi bi-check2-square text-warning');
+                window.showAlertModal('Please provide a delivery address before placing your order.', 'Address Required', 'bi bi-geo-alt-fill text-warning');
             } else {
-                alert('Please select at least one vinyl pressing.');
+                alert('Please provide a delivery address before placing your order.');
             }
             return;
         }
 
-        var $saveBtn = $('#saveAndPayBtn');
-        $saveBtn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Processing Payment...');
+        var $payBtn = $('#btnCheckoutPayNow');
+        var $cancelBtn = $('#btnCheckoutCancelPayLater');
+        var originalPayText = $payBtn.html();
+        var originalCancelText = $cancelBtn.html();
+
+        $payBtn.prop('disabled', true);
+        $cancelBtn.prop('disabled', true);
+
+        if (payNow) {
+            $payBtn.html('<span class="spinner-border spinner-border-sm me-2"></span>Processing Payment...');
+        } else {
+            $cancelBtn.html('<span class="spinner-border spinner-border-sm me-2"></span>Saving Order...');
+        }
 
         var payload = {
-            recipientName: $('#modalRecipientName').val().trim(),
-            phone: $('#modalPhone').val().trim(),
-            addressLine1: $('#modalAddress1').val().trim(),
-            city: $('#modalCity').val().trim(),
-            postalCode: $('#modalPostalCode').val().trim(),
-            selectedCartIds: selectedIds
+            selectedCartIds: activeCheckoutData.selectedCartIds,
+            addressId: activeCheckoutData.selectedAddressId,
+            shippingFee: activeCheckoutData.shippingFee,
+            payNow: payNow
         };
 
         $.ajax({
-            url: '/Cart/SaveAddressAndCheckout',
+            url: '/Cart/PlaceOrder',
             type: 'POST',
             contentType: 'application/json',
             data: JSON.stringify(payload),
             success: function (res) {
-                $saveBtn.prop('disabled', false).text('Save & Pay Now');
+                $payBtn.prop('disabled', false).html(originalPayText);
+                $cancelBtn.prop('disabled', false).html(originalCancelText);
+
+                if (checkoutConfirmModal) {
+                    checkoutConfirmModal.hide();
+                }
+
                 if (res.success) {
-                    if (addressModal) addressModal.hide();
-                    $('#paymentSuccessTotal').text(res.totalPaid || '£0.00');
-                    if (paymentModal) paymentModal.show();
-                    selectedIds.forEach(function (id) { selectedCartIds.delete(id); });
+                    // Remove purchased items from selected set and refresh crate
+                    (activeCheckoutData.selectedCartIds || []).forEach(function (id) {
+                        selectedCartIds.delete(id);
+                    });
                     fetchCart();
+
+                    if (payNow) {
+                        // Payment Successful Modal
+                        $('#paymentSuccessTotal').text(res.totalPaid || '£0.00');
+                        if (paymentModal) {
+                            paymentModal.show();
+                        }
+                    } else {
+                        // Order entered Pending Payment (1-Minute Countdown) - do not redirect away
+                        if (typeof window.showAlertModal === 'function') {
+                            window.showAlertModal(
+                                'Order saved to Pending Payment. You have a 1-minute window to complete payment in My Orders.',
+                                'Order Reserved',
+                                'bi bi-clock-history text-warning',
+                                2500
+                            );
+                        } else {
+                            alert('Order saved to Pending Payment. You have a 1-minute window to complete payment in My Orders.');
+                        }
+                    }
                 } else {
                     if (typeof window.showAlertModal === 'function') {
-                        window.showAlertModal(res.message || 'Failed to save address and process payment.', 'Payment Notice', 'bi bi-geo-alt text-danger');
+                        window.showAlertModal(res.message || 'Order could not be processed.', 'Checkout Notice', 'bi bi-exclamation-triangle-fill text-danger');
                     } else {
-                        alert(res.message || 'Failed to save address and process payment.');
+                        alert(res.message || 'Order could not be processed.');
                     }
                 }
             },
-            error: function (xhr) {
-                $saveBtn.prop('disabled', false).text('Save & Pay Now');
+            error: function () {
+                $payBtn.prop('disabled', false).html(originalPayText);
+                $cancelBtn.prop('disabled', false).html(originalCancelText);
                 if (typeof window.showAlertModal === 'function') {
-                    window.showAlertModal('Error processing checkout. Please try again.', 'Checkout Error', 'bi bi-wifi-off text-danger');
+                    window.showAlertModal('An unexpected error occurred during order processing.', 'Network Error', 'bi bi-wifi-off text-danger');
                 } else {
-                    alert('Error processing checkout. Please try again.');
+                    alert('An unexpected error occurred during order processing.');
                 }
             }
         });
+    }
+
+    // "Pay Now" Button
+    $('#btnCheckoutPayNow').on('click', function () {
+        executePlaceOrder(true);
+    });
+
+    // "Cancel & Pay Later" Button
+    $('#btnCheckoutCancelPayLater').on('click', function () {
+        executePlaceOrder(false);
+    });
+
+    // Close "X" Button on Modal - Also cancels and puts into Pending Payment as requested
+    $('#checkoutModalCloseBtn').on('click', function () {
+        if (activeCheckoutData && activeCheckoutData.selectedAddressId) {
+            executePlaceOrder(false);
+        } else {
+            if (checkoutConfirmModal) checkoutConfirmModal.hide();
+        }
     });
 
     // Initial cart sync on page load
     fetchCart();
 });
+
 

@@ -92,4 +92,55 @@ namespace Popfetti.Models.ViewModels
         public List<CartItemDto> Items { get; set; } = new();
         public string? Message { get; set; }
     }
+
+    public class AddressSummaryDto
+    {
+        public long Id { get; set; }
+        public string RecipientName { get; set; } = string.Empty;
+        public string Phone { get; set; } = string.Empty;
+        public string AddressLine1 { get; set; } = string.Empty;
+        public string? AddressLine2 { get; set; }
+        public string City { get; set; } = string.Empty;
+        public string PostalCode { get; set; } = string.Empty;
+        public string FormattedAddress { get; set; } = string.Empty;
+        public bool IsDefault { get; set; }
+    }
+
+    public class CheckoutPreviewDto
+    {
+        public bool Success { get; set; } = true;
+        public bool IsAuth { get; set; } = true;
+        public string? Message { get; set; }
+        public bool HasAddress { get; set; }
+        public long? SelectedAddressId { get; set; }
+        public List<AddressSummaryDto> Addresses { get; set; } = new();
+        public List<CartItemDto> Items { get; set; } = new();
+        public decimal Subtotal { get; set; }
+        public string FormattedSubtotal { get; set; } = string.Empty;
+        public decimal ShippingFee { get; set; }
+        public string FormattedShippingFee { get; set; } = string.Empty;
+        public decimal TotalAmount { get; set; }
+        public string FormattedTotalAmount { get; set; } = string.Empty;
+    }
+
+    public class PlaceOrderRequest
+    {
+        public List<long>? SelectedCartIds { get; set; }
+        public long AddressId { get; set; }
+        public decimal ShippingFee { get; set; }
+        public bool PayNow { get; set; } // true: direct payment (PendingShipment); false: cancel/pay later (PendingPayment)
+    }
+
+    public class PayPendingOrderRequest
+    {
+        [Required]
+        public long OrderId { get; set; }
+    }
+
+    public class CancelPendingOrderRequest
+    {
+        [Required]
+        public long OrderId { get; set; }
+    }
 }
+

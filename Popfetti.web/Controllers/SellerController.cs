@@ -481,9 +481,14 @@ namespace Popfetti.web.Controllers
             var seller = await _userManager.GetUserAsync(User);
             if (seller == null) return Challenge();
 
-            if (string.IsNullOrWhiteSpace(request.Carrier) || string.IsNullOrWhiteSpace(request.TrackingNumber))
+            if (string.IsNullOrWhiteSpace(request.TrackingNumber))
             {
-                return Json(new { success = false, message = "Carrier and tracking number are mandatory." });
+                return Json(new { success = false, message = "Tracking number is mandatory." });
+            }
+
+            if (string.IsNullOrWhiteSpace(request.Carrier))
+            {
+                request.Carrier = "Royal Mail";
             }
 
             var order = await _db.Orders

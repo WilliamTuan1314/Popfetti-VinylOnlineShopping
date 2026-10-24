@@ -954,8 +954,34 @@ namespace Popfetti.web.Controllers
             if (page < 1) page = 1;
             if (pageSize <= 0) pageSize = 5;
 
+            // Auto-void expired PendingPayment orders (> 1 minute old) and restore inventory
+            var expiredOrders = await _db.Orders
+                .Include(o => o.OrderItems)
+                .Where(o => o.BuyerId == user.Id && o.Status == SD.Order_PendingPayment && o.CreatedAt < DateTime.UtcNow.AddMinutes(-1))
+                .ToListAsync();
+
+            if (expiredOrders.Any())
+            {
+                foreach (var expOrder in expiredOrders)
+                {
+                    expOrder.Status = SD.Order_Closed;
+                    foreach (var item in expOrder.OrderItems)
+                    {
+                        var vinyl = await _db.MusicVinyls.FirstOrDefaultAsync(v => v.Id == item.VinylId);
+                        if (vinyl != null)
+                        {
+                            vinyl.Stock += item.Quantity;
+                        }
+                    }
+                }
+                await _db.SaveChangesAsync();
+                _logger.LogInformation("Auto-voided {Count} expired PendingPayment orders for buyer {BuyerId}", expiredOrders.Count, user.Id);
+            }
+
             int totalReviews = await _db.Reviews.CountAsync(r => r.UserId == user.Id);
             int allOrdersCount = await _db.Orders.CountAsync(o => o.BuyerId == user.Id);
+            int pendingPaymentCount = await _db.Orders.CountAsync(o => o.BuyerId == user.Id && o.Status == SD.Order_PendingPayment);
+            ViewBag.PendingPaymentCount = pendingPaymentCount;
 
             if (string.Equals(status, "Reviewed", StringComparison.OrdinalIgnoreCase))
             {
@@ -1130,6 +1156,112 @@ namespace Popfetti.web.Controllers
             });
         }
 
+        // POST: /Account/PayPendingOrder
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> PayPendingOrder(long orderId)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return Challenge();
+
+            var order = await _db.Orders
+                .Include(o => o.OrderItems)
+                .FirstOrDefaultAsync(o => o.Id == orderId && o.BuyerId == user.Id);
+
+            if (order == null)
+            {
+                return Json(new { success = false, message = "Order not found or unauthorized." });
+            }
+
+            if (order.Status != SD.Order_PendingPayment)
+            {
+                return Json(new { success = false, message = $"Order is in '{order.Status}' status and cannot be paid." });
+            }
+
+            // Check if 1-minute expiration exceeded
+            if (DateTime.UtcNow > order.CreatedAt.AddMinutes(1))
+            {
+                order.Status = SD.Order_Closed;
+                foreach (var item in order.OrderItems)
+                {
+                    var vinyl = await _db.MusicVinyls.FirstOrDefaultAsync(v => v.Id == item.VinylId);
+                    if (vinyl != null)
+                    {
+                        vinyl.Stock += item.Quantity;
+                    }
+                }
+                await _db.SaveChangesAsync();
+
+                return Json(new
+                {
+                    success = false,
+                    expired = true,
+                    message = "This order exceeded the 1-minute payment limit and has been automatically voided."
+                });
+            }
+
+            order.Status = SD.Order_PendingShipment;
+            order.PayTime = DateTime.UtcNow;
+            await _db.SaveChangesAsync();
+
+            _logger.LogInformation("Buyer {UserId} completed payment for Pending Order #{OrderNo}", user.Id, order.OrderNo);
+
+            return Json(new
+            {
+                success = true,
+                message = "Payment Successful! Order is now queued for packaging.",
+                orderNo = order.OrderNo,
+                totalPaid = $"£{order.TotalAmount:0.00}",
+                paidAt = order.PayTime?.ToString("MMM dd, yyyy HH:mm")
+            });
+        }
+
+        // POST: /Account/CancelPendingOrder
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CancelPendingOrder(long orderId)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return Challenge();
+
+            var order = await _db.Orders
+                .Include(o => o.OrderItems)
+                .FirstOrDefaultAsync(o => o.Id == orderId && o.BuyerId == user.Id);
+
+            if (order == null)
+            {
+                return Json(new { success = false, message = "Order not found or unauthorized." });
+            }
+
+            if (order.Status != SD.Order_PendingPayment)
+            {
+                return Json(new { success = false, message = $"Only Pending Payment orders can be cancelled. Current status: '{order.Status}'." });
+            }
+
+            order.Status = SD.Order_Closed;
+            foreach (var item in order.OrderItems)
+            {
+                var vinyl = await _db.MusicVinyls.FirstOrDefaultAsync(v => v.Id == item.VinylId);
+                if (vinyl != null)
+                {
+                    vinyl.Stock += item.Quantity;
+                }
+            }
+
+            await _db.SaveChangesAsync();
+
+            _logger.LogInformation("Buyer {UserId} cancelled Pending Order #{OrderNo}", user.Id, order.OrderNo);
+
+            return Json(new
+            {
+                success = true,
+                message = $"Order #{order.OrderNo} has been cancelled and stock released."
+            });
+        }
+
+
         // GET: Universal Logistics Tracking API with 5-Node Dynamic Algorithm
         [HttpGet]
         public async Task<IActionResult> GetOrderTracking(long orderId)
@@ -1150,7 +1282,7 @@ namespace Popfetti.web.Controllers
 
             string carrier = string.IsNullOrWhiteSpace(order.Carrier) ? "Royal Mail" : order.Carrier;
             string trackingNumber = string.IsNullOrWhiteSpace(order.TrackingNumber) ? "Pending Fulfillment" : order.TrackingNumber;
-            string officialUrl = $"https://t.17track.net/en#nums={trackingNumber}";
+            string officialUrl = "https://www.royalmail.com";
 
             // Extract buyer city and postal code from receiver address or user
             string buyerCity = "London";

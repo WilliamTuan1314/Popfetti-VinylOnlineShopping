@@ -220,15 +220,7 @@
 
                     <div class="mb-3">
                         <label class="form-label fw-bold small text-uppercase">Courier Carrier <span class="text-danger">*</span></label>
-                        <select id="dispatchCarrier" name="Carrier" required class="form-select rounded-0 border-2 border-dark">
-                            <option value="">-- Select UK &amp; International Carrier --</option>
-                            <option value="Royal Mail" selected>Royal Mail (Tracked 24/48)</option>
-                            <option value="DPD UK">DPD UK</option>
-                            <option value="Evri">Evri (Hermes UK)</option>
-                            <option value="DHL Express">DHL Express</option>
-                            <option value="Parcelforce">Parcelforce Worldwide</option>
-                            <option value="FedEx">FedEx International</option>
-                        </select>
+                        <input type="text" id="dispatchCarrier" name="Carrier" value="Royal Mail" readonly class="form-control rounded-0 border-2 border-dark fw-bold bg-light" style="cursor: default;" />
                     </div>
 
                     <div class="mb-3">
@@ -276,6 +268,8 @@
         document.getElementById('dispatchOrderId').value = orderId;
         document.getElementById('dispatchOrderNoText').innerText = orderNo;
         document.getElementById('dispatchReceiverText').innerText = receiver;
+        const carrierSelect = document.getElementById('dispatchCarrier');
+        if (carrierSelect) carrierSelect.value = 'Royal Mail';
         // Generate sensible mock UK tracking number for merchant convenience
         document.getElementById('dispatchTrackingNumber').value = 'GB' + Math.floor(1000000000 + Math.random() * 9000000000) + 'UK';
         getDispatchModal().show();

@@ -745,11 +745,11 @@
                             return;
                         }
                         const t = data.tracking;
-                        document.getElementById('modalCarrierName').innerText = t.carrier || 'Carrier';
+                        document.getElementById('modalCarrierName').innerText = t.carrier || 'Royal Mail';
                         document.getElementById('modalTrackingNumber').innerText = t.trackingNumber || 'Pending';
                         document.getElementById('modalOrigin').innerText = t.originLocation || 'London, UK';
                         document.getElementById('modalDestination').innerText = `${t.destinationCity || ''} ${t.destinationPostalCode || ''} (${t.recipientName || ''})`.trim();
-                        document.getElementById('officialTrackingBtn').href = t.officialTrackingUrl || `https://t.17track.net/en#nums=${t.trackingNumber}`;
+                        document.getElementById('officialTrackingBtn').href = 'https://www.royalmail.com';
 
                         let html = '';
                         t.nodes.forEach(node => {

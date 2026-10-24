@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http;
 
 namespace Popfetti.Models.ViewModels
@@ -56,7 +56,17 @@ namespace Popfetti.Models.ViewModels
         public bool CanTrack => Status == "Shipped" || Status == "Completed";
         public bool CanConfirmReceipt => Status == "Shipped";
         public bool CanReview => Status == "Completed";
+        public bool IsPendingPayment => Status == "PendingPayment";
+        public int RemainingSeconds => Math.Max(0, (int)Math.Ceiling((CreatedAt.AddMinutes(1) - DateTime.UtcNow).TotalSeconds));
+        public bool IsExpired => Status == "PendingPayment" && RemainingSeconds <= 0;
+        public TimeSpan TimeRemaining => CreatedAt.AddMinutes(1) > DateTime.UtcNow ? (CreatedAt.AddMinutes(1) - DateTime.UtcNow) : TimeSpan.Zero;
+        public string CreatedAtUtcIso => DateTime.SpecifyKind(CreatedAt, DateTimeKind.Utc).ToString("yyyy-MM-ddTHH:mm:ssZ");
+        public decimal ItemsSubtotal => Math.Max(0m, TotalAmount - ShippingFee);
+        public bool CanPay => Status == "PendingPayment" && !IsExpired;
+        public bool CanCancel => Status == "PendingPayment";
     }
+
+
 
     public class BuyerOrderItemVM
     {

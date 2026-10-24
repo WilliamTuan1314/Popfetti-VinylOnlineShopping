@@ -1,0 +1,136 @@
+@* 
+    Popfetti Checkout Confirmation & Payment Modal
+    Mondo Vinyl Aesthetic: Bold typography, crisp borders, dark accents
+*@
+<div class="modal fade" id="checkoutConfirmModal" tabindex="-1" aria-labelledby="checkoutConfirmModalLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content rounded-0 border-2 border-dark" style="box-shadow: 0 20px 60px rgba(0,0,0,0.35);">
+            <!-- Modal Header -->
+            <div class="modal-header bg-dark text-white rounded-0 px-4 py-3 border-bottom border-2 border-dark">
+                <div class="d-flex align-items-center gap-2">
+                    <span style="color:var(--mondo-red, #d63021); font-size:1.35rem; line-height:1;">📦</span>
+                    <h5 class="modal-title fw-black text-uppercase m-0" id="checkoutConfirmModalLabel" style="font-weight:900; letter-spacing:0.06em;">
+                        Order Confirmation &amp; Checkout
+                    </h5>
+                </div>
+                <button type="button" class="btn-close btn-close-white" id="checkoutModalCloseBtn" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body p-4 bg-white">
+                <!-- 1. Top Section: Delivery Address Area (Clickable to switch / add) -->
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="small fw-black text-uppercase text-muted m-0" style="letter-spacing:0.05em;">
+                            <i class="bi bi-geo-alt-fill text-danger me-1"></i>Delivery Address
+                        </label>
+                        <button type="button" class="btn btn-link text-dark fw-bold text-decoration-none small p-0" id="btnToggleAddressList">
+                            <span id="btnToggleAddressText">Change / Select &rsaquo;</span>
+                        </button>
+                    </div>
+
+                    <!-- Selected Address Display Card -->
+                    <div id="checkoutSelectedAddressCard" class="p-3 border border-2 border-dark bg-light d-flex justify-content-between align-items-center" style="cursor:pointer; transition:background-color 0.15s ease;" title="Click to change or select delivery address">
+                        <div class="flex-grow-1" id="checkoutAddressContent">
+                            <!-- Populated by JS -->
+                            <div class="placeholder-glow">
+                                <span class="placeholder col-6"></span>
+                                <span class="placeholder col-8"></span>
+                            </div>
+                        </div>
+                        <div class="ms-3 text-end flex-shrink-0">
+                            <i class="bi bi-chevron-right text-dark fs-5"></i>
+                        </div>
+                    </div>
+
+                    <!-- Expandable Address Selector / Switcher List -->
+                    <div id="checkoutAddressSelectorBox" class="mt-2 p-3 border border-2 border-dark bg-white d-none" style="box-shadow: inset 0 2px 6px rgba(0,0,0,0.05);">
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                            <span class="small fw-black text-uppercase text-dark">Select Delivery Address</span>
+                            <button type="button" class="btn btn-sm btn-outline-dark rounded-0 fw-bold py-1 px-2" id="btnShowAddAddressForm">
+                                <i class="bi bi-plus-lg me-1"></i>Add New Address
+                            </button>
+                        </div>
+                        <div id="checkoutSavedAddressesList" class="d-flex flex-column gap-2" style="max-height:180px; overflow-y:auto;">
+                            <!-- Populated by JS -->
+                        </div>
+
+                        <!-- Inline Add New Address Form -->
+                        <div id="checkoutInlineAddressForm" class="mt-3 pt-3 border-top d-none">
+                            <h6 class="fw-bold small text-uppercase text-dark mb-3"><i class="bi bi-plus-circle text-danger me-1"></i>New Delivery Destination</h6>
+                            <form id="quickAddressForm" novalidate>
+                                <div class="row g-2 mb-2">
+                                    <div class="col-6">
+                                        <label class="form-label small fw-bold text-uppercase m-0">Recipient Name *</label>
+                                        <input type="text" class="form-control form-control-sm rounded-0 border-dark" id="qaRecipientName" required placeholder="Full Name" />
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small fw-bold text-uppercase m-0">Phone Number *</label>
+                                        <input type="tel" class="form-control form-control-sm rounded-0 border-dark" id="qaPhone" required placeholder="e.g. +44 7911 123456" />
+                                    </div>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label small fw-bold text-uppercase m-0">Address Line 1 *</label>
+                                    <input type="text" class="form-control form-control-sm rounded-0 border-dark" id="qaAddress1" required placeholder="Street address &amp; house number" />
+                                </div>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-7">
+                                        <label class="form-label small fw-bold text-uppercase m-0">City *</label>
+                                        <input type="text" class="form-control form-control-sm rounded-0 border-dark" id="qaCity" required placeholder="City or Town" />
+                                    </div>
+                                    <div class="col-5">
+                                        <label class="form-label small fw-bold text-uppercase m-0">Postal Code *</label>
+                                        <input type="text" class="form-control form-control-sm rounded-0 border-dark" id="qaPostalCode" required placeholder="Postcode" />
+                                    </div>
+                                </div>
+                                <div class="d-flex justify-content-end gap-2">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-0" id="btnCancelQuickAddress">Cancel</button>
+                                    <button type="submit" class="btn btn-sm btn-dark rounded-0 fw-bold px-3" id="btnSaveQuickAddress">Save &amp; Use Address</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Middle Section: Products to Purchase (商品详细) -->
+                <div class="mb-4">
+                    <label class="small fw-black text-uppercase text-muted mb-2 d-block" style="letter-spacing:0.05em;">
+                        <i class="bi bi-disc-fill text-danger me-1"></i>Selected Pressings (<span id="checkoutItemCount">0</span>)
+                    </label>
+                    <div id="checkoutItemsContainer" class="border border-2 border-dark p-3 d-flex flex-column gap-3" style="max-height:220px; overflow-y:auto; background:#fff;">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- 3. Bottom Section: Pricing Breakdown & Random Shipping Fee (明细) -->
+                <div class="p-3 bg-light border border-2 border-dark mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2 small">
+                        <span class="text-muted fw-bold text-uppercase">Items Subtotal:</span>
+                        <span class="fw-bold font-monospace text-dark" id="checkoutSubtotalText">£0.00</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-2 small">
+                        <span class="text-muted fw-bold text-uppercase">
+                            Royal Mail Tracked Delivery:
+                            <span class="badge bg-dark rounded-0 text-white ms-1 px-1 py-0" style="font-size:0.7rem;">UK Standard</span>
+                        </span>
+                        <span class="fw-bold font-monospace text-dark" id="checkoutShippingFeeText">+ £0.00</span>
+                    </div>
+                    <div class="border-top border-dark my-2"></div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-black text-uppercase text-dark" style="font-size:1.05rem;">Total Amount:</span>
+                        <span class="fs-4 fw-black font-monospace" id="checkoutTotalAmountText" style="color:var(--mondo-red, #d63021); font-weight:900;">£0.00</span>
+                    </div>
+                </div>
+
+                <!-- 4. Footer Action Buttons: Pay Now & Cancel / Pay Later -->
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3 pt-2">
+                    <button type="button" class="btn btn-outline-dark rounded-0 fw-bold px-4 py-2 w-100 w-sm-auto text-uppercase" id="btnCheckoutCancelPayLater" title="Order will enter Pending Payment with a 1-minute expiration countdown">
+                        <i class="bi bi-clock-history me-1"></i>Cancel &amp; Pay Later
+                    </button>
+                    <button type="button" class="btn btn-mondo-primary px-5 py-2 w-100 w-sm-auto fw-black text-uppercase fs-6" id="btnCheckoutPayNow">
+                        <i class="bi bi-credit-card me-1"></i>Pay Now <span id="btnPayNowAmount">£0.00</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

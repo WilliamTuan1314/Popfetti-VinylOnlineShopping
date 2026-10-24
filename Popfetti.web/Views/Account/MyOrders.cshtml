@@ -25,8 +25,16 @@
             <a asp-action="MyOrders" asp-route-status="All" class="btn @(Model.StatusFilter == "All" ? "btn-dark" : "btn-outline-dark") rounded-0 fw-bold px-3">
                 All Orders (@Model.TotalOrders)
             </a>
-            <a asp-action="MyOrders" asp-route-status="PendingPayment" class="btn @(Model.StatusFilter == "PendingPayment" ? "btn-dark" : "btn-outline-dark") rounded-0 fw-bold px-3">
+            <a asp-action="MyOrders" asp-route-status="PendingPayment" class="btn @(Model.StatusFilter == "PendingPayment" ? "btn-dark" : "btn-outline-dark") rounded-0 fw-bold px-3 position-relative" style="overflow: visible !important;">
                 Pending Payment
+                @if (ViewBag.PendingPaymentCount != null && (int)ViewBag.PendingPaymentCount > 0)
+                {
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger border border-2 border-white shadow-sm"
+                          style="font-size:0.75rem; padding: 0.35em 0.6em; z-index: 10; transform: translate(-30%, -30%) !important;">
+                        @ViewBag.PendingPaymentCount
+                        <span class="visually-hidden">pending payment orders</span>
+                    </span>
+                }
             </a>
             <a asp-action="MyOrders" asp-route-status="PendingShipment" class="btn @(Model.StatusFilter == "PendingShipment" ? "btn-dark" : "btn-outline-dark") rounded-0 fw-bold px-3">
                 Processing
@@ -197,132 +205,229 @@
     {
         <!-- Orders Cards List -->
         @if (Model.Orders.Any())
-    {
-        <div class="d-flex flex-column gap-4">
-            @foreach (var order in Model.Orders)
-            {
-                <div class="card rounded-0 border-2 border-dark bg-white" style="box-shadow: 0 8px 24px rgba(0,0,0,0.04);">
-                    <!-- Header -->
-                    <div class="card-header bg-light border-bottom border-2 border-dark p-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
-                        <div class="d-flex flex-wrap align-items-center gap-3">
-                            <span class="fw-black text-dark font-monospace fs-6">Order #@order.OrderNo</span>
-                            <span class="text-muted small">&bull; Placed on @order.CreatedAt.ToString("MMM dd, yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture)</span>
-                        </div>
-                        <div class="d-flex align-items-center gap-3">
-                            <div>
-                                <span class="small text-muted text-uppercase fw-bold me-1">Total:</span>
-                                <span class="fs-6 fw-black" style="color:var(--mondo-red);">&pound;@order.TotalAmount.ToString("0.00")</span>
+        {
+            <div class="d-flex flex-column gap-4">
+                @foreach (var order in Model.Orders)
+                {
+                    <div class="card rounded-0 border-2 border-dark bg-white js-order-card" data-order-id="@order.Id" style="box-shadow: 0 8px 24px rgba(0,0,0,0.04);">
+                        <!-- Header -->
+                        <div class="card-header bg-light border-bottom border-2 border-dark p-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                            <div class="d-flex flex-wrap align-items-center gap-3">
+                                <span class="fw-black text-dark font-monospace fs-6">Order #@order.OrderNo</span>
+                                <span class="text-muted small">&bull; Placed on @order.CreatedAt.ToString("MMM dd, yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture)</span>
                             </div>
-                            @if (order.Status == "Completed")
-                            {
-                                <span class="badge bg-success rounded-0 px-3 py-2 text-uppercase fw-bold">Completed</span>
-                            }
-                            else if (order.Status == "Shipped")
-                            {
-                                <span class="badge bg-primary rounded-0 px-3 py-2 text-uppercase fw-bold">Shipped</span>
-                            }
-                            else if (order.Status == "PendingShipment" || order.Status == "Paid")
-                            {
-                                <span class="badge bg-warning text-dark rounded-0 px-3 py-2 text-uppercase fw-bold">Processing Packaging</span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-secondary rounded-0 px-3 py-2 text-uppercase fw-bold">@order.Status</span>
-                            }
-                        </div>
-                    </div>
-
-                    <!-- Body -->
-                    <div class="card-body p-4">
-                        <div class="row g-4 align-items-center">
-                            <!-- Items List -->
-                            <div class="col-12 col-lg-7">
-                                <div class="d-flex flex-column gap-3">
-                                    @foreach (var item in order.Items)
+                            <div class="d-flex flex-wrap align-items-center gap-3">
+                                <div class="text-end">
+                                    <span class="small text-muted text-uppercase fw-bold me-1">Total:</span>
+                                    <span class="fs-6 fw-black" style="color:var(--mondo-red);">&pound;@order.TotalAmount.ToString("0.00")</span>
+                                    @if (order.ShippingFee > 0)
                                     {
-                                        <div class="d-flex align-items-center gap-3 pb-3 border-bottom">
-                                            <img src="@item.ImageUrl" alt="@item.Title" class="border border-2 border-dark object-fit-cover" style="width:64px; height:64px;" />
-                                            <div class="flex-grow-1">
-                                                <h6 class="fw-bold mb-1 text-dark">@item.Title</h6>
-                                                <div class="small text-muted">Qty: @item.Quantity &bull; Unit: &pound;@item.Price.ToString("0.00")</div>
-                                            </div>
-                                            <div class="text-end">
-                                                <div class="fw-black" style="color:var(--mondo-red); font-size:1.05rem;">&pound;@item.Subtotal.ToString("0.00")</div>
-                                                @if (order.CanReview)
-                                                {
-                                                    @if (item.HasReviewed)
-                                                    {
-                                                        <div class="d-flex align-items-center justify-content-end gap-1 mt-1">
-                                                            <span class="badge bg-light text-success border border-success rounded-0 small">
-                                                                <i class="bi bi-check2"></i> Reviewed
-                                                            </span>
-                                                            <button type="button" class="btn btn-sm btn-outline-dark rounded-0 fw-bold py-0 px-2" style="font-size: 0.75rem;"
-                                                                    onclick="openReviewModal(@order.Id, @item.VinylId, '@item.Title.Replace("'", "\\'")', '@(item.ImageUrl ?? "/images/popfetti-logo.png")', true)">
-                                                                <i class="bi bi-pencil-square text-warning me-1"></i>Append
-                                                            </button>
-                                                        </div>
-                                                    }
-                                                    else
-                                                    {
-                                                        <button type="button" class="btn btn-sm btn-outline-dark rounded-0 fw-bold mt-1"
-                                                                onclick="openReviewModal(@order.Id, @item.VinylId, '@item.Title.Replace("'", "\\'")', '@(item.ImageUrl ?? "/images/popfetti-logo.png")', false)">
-                                                            <i class="bi bi-star me-1 text-warning"></i>Write Review
-                                                        </button>
-                                                    }
-                                                }
-                                            </div>
-                                        </div>
+                                        <div class="small text-muted font-monospace" style="font-size:0.75rem;">(Includes &pound;@order.ShippingFee.ToString("0.00") shipping)</div>
                                     }
                                 </div>
-                            </div>
-
-                            <!-- Shipping & Actions -->
-                            <div class="col-12 col-lg-5 border-start-lg ps-lg-4">
-                                <div class="p-3 bg-light border border-dark mb-3">
-                                    <div class="small text-muted text-uppercase fw-bold mb-1"><i class="bi bi-geo-alt text-danger me-1"></i>Delivery Address</div>
-                                    <div class="fw-bold text-dark">@order.ReceiverName (@order.ReceiverPhone)</div>
-                                    <div class="small text-muted text-break">@order.ReceiverAddress</div>
-                                    @if (!string.IsNullOrWhiteSpace(order.TrackingNumber))
-                                    {
-                                        <div class="mt-2 pt-2 border-top small font-monospace">
-                                            <strong>Carrier:</strong> @order.Carrier &bull; <strong>Tracking:</strong> @order.TrackingNumber
-                                        </div>
-                                    }
-                                </div>
-
-                                <!-- Action Buttons -->
-                                <div class="d-flex flex-wrap gap-2 justify-content-end">
-                                    @if (order.CanTrack)
-                                    {
-                                        <button type="button" class="btn btn-outline-dark rounded-0 fw-bold" onclick="openTrackingModal(@order.Id)">
-                                            <i class="bi bi-truck me-1"></i>Track Parcel
-                                        </button>
-                                    }
-                                    @if (order.CanConfirmReceipt)
-                                    {
-                                        <button type="button" class="btn btn-danger rounded-0 fw-bold text-white px-3" onclick="confirmReceipt(@order.Id, '@order.OrderNo')">
-                                            <i class="bi bi-check-circle me-1"></i>Confirm Receipt
-                                        </button>
-                                    }
-                                    @if (order.CanReview || order.Status == "Completed")
-                                    {
-                                        var targetItem = order.Items.FirstOrDefault(i => !i.HasReviewed) ?? order.Items.FirstOrDefault();
-                                        if (targetItem != null)
+                                @if (order.Status == "Completed")
+                                {
+                                    <span class="badge bg-success rounded-0 px-3 py-2 text-uppercase fw-bold">Completed</span>
+                                }
+                                else if (order.Status == "Shipped")
+                                {
+                                    <span class="badge bg-primary rounded-0 px-3 py-2 text-uppercase fw-bold">Shipped</span>
+                                }
+                                else if (order.Status == "PendingShipment" || order.Status == "Paid")
+                                {
+                                    <span class="badge bg-warning text-dark rounded-0 px-3 py-2 text-uppercase fw-bold">Processing Packaging</span>
+                                }
+                                else if (order.Status == "PendingPayment")
+                                {
+                                    <div class="d-flex flex-wrap align-items-center gap-2">
+                                        <span class="badge bg-warning text-dark border border-dark rounded-0 px-2 py-2 text-uppercase fw-bold">
+                                            <i class="bi bi-hourglass-split me-1"></i>Awaiting Payment
+                                        </span>
+                                        @if (!order.IsExpired)
                                         {
-                                            var isAppend = targetItem.HasReviewed;
-                                            <button type="button" class="btn btn-outline-dark rounded-0 fw-bold px-3"
-                                                    onclick="openReviewModal(@order.Id, @targetItem.VinylId, '@targetItem.Title.Replace("'", "\\'")', '@(targetItem.ImageUrl ?? "/images/popfetti-logo.png")', @(isAppend ? "true" : "false"))">
-                                                <i class="bi bi-star-fill text-warning me-1"></i>@(isAppend ? "Append Review" : "Review")
+                                            <span class="badge bg-dark text-white rounded-0 px-2 py-2 js-order-countdown"
+                                                  data-order-id="@order.Id"
+                                                  data-remaining-seconds="@order.RemainingSeconds"
+                                                  data-created-at="@order.CreatedAtUtcIso">
+                                                <i class="bi bi-stopwatch text-danger me-1"></i>Expires in: @($"{order.RemainingSeconds / 60:D2}:{order.RemainingSeconds % 60:D2}")
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger rounded-0 px-2 py-2 text-uppercase fw-bold">
+                                                <i class="bi bi-x-circle me-1"></i>Expired &amp; Voided
+                                            </span>
+                                        }
+                                    </div>
+                                }
+
+                                else if (order.Status == "Closed" || order.Status == "Cancelled")
+                                {
+                                    <span class="badge bg-secondary rounded-0 px-3 py-2 text-uppercase fw-bold">Closed / Cancelled</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary rounded-0 px-3 py-2 text-uppercase fw-bold">@order.Status</span>
+                                }
+                            </div>
+                        </div>
+
+                        <!-- Body -->
+                        <div class="card-body p-4">
+                            <div class="row g-4 align-items-center">
+                                <!-- Items List -->
+                                <div class="col-12 col-lg-7">
+                                    <div class="d-flex flex-column gap-3">
+                                        @foreach (var item in order.Items)
+                                        {
+                                            <div class="d-flex align-items-center gap-3 pb-3 border-bottom">
+                                                <img src="@item.ImageUrl" alt="@item.Title" class="border border-2 border-dark object-fit-cover" style="width:64px; height:64px;" />
+                                                <div class="flex-grow-1">
+                                                    <h6 class="fw-bold mb-1 text-dark">@item.Title</h6>
+                                                    <div class="small text-muted">Qty: @item.Quantity &bull; Unit: &pound;@item.Price.ToString("0.00")</div>
+                                                </div>
+                                                <div class="text-end">
+                                                    <div class="fw-black" style="color:var(--mondo-red); font-size:1.05rem;">&pound;@item.Subtotal.ToString("0.00")</div>
+                                                    @if (order.CanReview)
+                                                    {
+                                                        @if (item.HasReviewed)
+                                                        {
+                                                            <div class="d-flex align-items-center justify-content-end gap-1 mt-1">
+                                                                <span class="badge bg-light text-success border border-success rounded-0 small">
+                                                                    <i class="bi bi-check2"></i> Reviewed
+                                                                </span>
+                                                                <button type="button" class="btn btn-sm btn-outline-dark rounded-0 fw-bold py-0 px-2" style="font-size: 0.75rem;"
+                                                                        onclick="openReviewModal(@order.Id, @item.VinylId, '@item.Title.Replace("'", "\\'")', '@(item.ImageUrl ?? "/images/popfetti-logo.png")', true)">
+                                                                    <i class="bi bi-pencil-square text-warning me-1"></i>Append
+                                                                </button>
+                                                            </div>
+                                                        }
+                                                        else
+                                                        {
+                                                            <button type="button" class="btn btn-sm btn-outline-dark rounded-0 fw-bold mt-1"
+                                                                    onclick="openReviewModal(@order.Id, @item.VinylId, '@item.Title.Replace("'", "\\'")', '@(item.ImageUrl ?? "/images/popfetti-logo.png")', false)">
+                                                                <i class="bi bi-star me-1 text-warning"></i>Write Review
+                                                            </button>
+                                                        }
+                                                    }
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+
+                                <!-- Shipping & Actions -->
+                                <div class="col-12 col-lg-5 border-start-lg ps-lg-4">
+                                    <div class="p-3 bg-light border border-dark mb-3">
+                                        <div class="small text-muted text-uppercase fw-bold mb-1"><i class="bi bi-geo-alt text-danger me-1"></i>Delivery Address</div>
+                                        <div class="fw-bold text-dark">@order.ReceiverName (@order.ReceiverPhone)</div>
+                                        <div class="small text-muted text-break">@order.ReceiverAddress</div>
+
+                                        <!-- Item & Shipping Breakdown -->
+                                        <div class="mt-2 pt-2 border-top small">
+                                            <div class="d-flex justify-content-between text-muted">
+                                                <span>Pressings Subtotal:</span>
+                                                <span class="font-monospace fw-bold text-dark">&pound;@order.ItemsSubtotal.ToString("0.00")</span>
+                                            </div>
+                                            <div class="d-flex justify-content-between text-muted mt-1">
+                                                <span>Royal Mail Delivery:</span>
+                                                <span class="font-monospace fw-bold text-dark">+ &pound;@order.ShippingFee.ToString("0.00")</span>
+                                            </div>
+                                            <div class="d-flex justify-content-between text-dark fw-black mt-1 pt-1 border-top">
+                                                <span class="text-uppercase">Total Payable:</span>
+                                                <span class="font-monospace fs-6" style="color:var(--mondo-red);">&pound;@order.TotalAmount.ToString("0.00")</span>
+                                            </div>
+                                        </div>
+
+                                        @if (!string.IsNullOrWhiteSpace(order.TrackingNumber))
+                                        {
+                                            <div class="mt-2 pt-2 border-top small font-monospace">
+                                                <strong>Carrier:</strong> @order.Carrier &bull; <strong>Tracking:</strong> @order.TrackingNumber
+                                            </div>
+                                        }
+                                    </div>
+
+                                    <!-- Action Buttons -->
+                                    <div class="d-flex flex-wrap gap-2 justify-content-end">
+                                        @if (order.Status == "PendingPayment")
+                                        {
+                                            <button type="button" class="btn btn-outline-danger rounded-0 fw-bold px-3 py-2 js-btn-cancel-order"
+                                                    onclick="cancelPendingOrder(@order.Id, '@order.OrderNo')">
+                                                <i class="bi bi-x-lg me-1"></i>Cancel Order
+                                            </button>
+                                            @if (!order.IsExpired)
+                                            {
+                                                <button type="button" class="btn btn-danger rounded-0 fw-bold px-4 py-2 text-white js-pay-pending-btn"
+                                                        data-order-id="@order.Id"
+                                                        onclick="openOrderPaymentModal(@order.Id)">
+                                                    <i class="bi bi-credit-card me-1"></i>Pay Now (&pound;@order.TotalAmount.ToString("0.00"))
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="button" class="btn btn-secondary rounded-0 fw-bold px-4 py-2 text-white disabled js-pay-pending-btn"
+                                                        data-order-id="@order.Id" disabled>
+                                                    <i class="bi bi-clock-history me-1"></i>Order Expired
+                                                </button>
+                                            }
+                                        }
+
+                                        @if (order.CanTrack)
+                                        {
+                                            <button type="button" class="btn btn-outline-dark rounded-0 fw-bold" onclick="openTrackingModal(@order.Id)">
+                                                <i class="bi bi-truck me-1"></i>Track Parcel
                                             </button>
                                         }
-                                    }
+                                        @if (order.CanConfirmReceipt)
+                                        {
+                                            <button type="button" class="btn btn-danger rounded-0 fw-bold text-white px-3" onclick="confirmReceipt(@order.Id, '@order.OrderNo')">
+                                                <i class="bi bi-check-circle me-1"></i>Confirm Receipt
+                                            </button>
+                                        }
+                                        @if (order.CanReview || order.Status == "Completed")
+                                        {
+                                            var targetItem = order.Items.FirstOrDefault(i => !i.HasReviewed) ?? order.Items.FirstOrDefault();
+                                            if (targetItem != null)
+                                            {
+                                                var isAppend = targetItem.HasReviewed;
+                                                <button type="button" class="btn btn-outline-dark rounded-0 fw-bold px-3"
+                                                        onclick="openReviewModal(@order.Id, @targetItem.VinylId, '@targetItem.Title.Replace("'", "\\'")', '@(targetItem.ImageUrl ?? "/images/popfetti-logo.png")', @(isAppend ? "true" : "false"))">
+                                                    <i class="bi bi-star-fill text-warning me-1"></i>@(isAppend ? "Append Review" : "Review")
+                                                </button>
+                                            }
+                                        }
+                                    </div>
                                 </div>
                             </div>
                         </div>
+                        @if (order.Status == "PendingPayment")
+                        {
+                            <script type="application/json" id="order-data-@order.Id">
+                                @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new {
+                                    id = order.Id,
+                                    orderNo = order.OrderNo,
+                                    receiverName = order.ReceiverName,
+                                    receiverPhone = order.ReceiverPhone,
+                                    receiverAddress = order.ReceiverAddress,
+                                    shippingFee = order.ShippingFee,
+                                    itemsSubtotal = order.ItemsSubtotal,
+                                    totalAmount = order.TotalAmount,
+                                    remainingSeconds = order.RemainingSeconds,
+                                    isExpired = order.IsExpired,
+                                    items = order.Items.Select(i => new {
+                                        title = i.Title,
+                                        imageUrl = !string.IsNullOrEmpty(i.ImageUrl) ? i.ImageUrl : "/images/popfetti-logo.png",
+                                        price = i.Price,
+                                        quantity = i.Quantity,
+                                        subtotal = i.Subtotal
+                                    })
+                                }))
+                            </script>
+                        }
                     </div>
-                </div>
-            }
-        </div>
+                }
+            </div>
+
 
         <!-- Pagination (Always visible) -->
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 pt-3 border-top border-dark">
@@ -517,6 +622,111 @@
     </div>
 </div>
 
+<!-- =========================================================================
+     MODAL: DETAILED ORDER PAYMENT CONFIRMATION (Pending Payment)
+     ========================================================================= -->
+<!-- =========================================================================
+     MODAL: ORDER CONFIRMATION & CHECKOUT (Pending Payment)
+     Matches the Cart Checkout Confirm Modal (Image 1) exactly
+     ========================================================================= -->
+<div class="modal fade" id="orderPaymentModal" tabindex="-1" aria-labelledby="orderPaymentModalLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content rounded-0 border-2 border-dark" style="box-shadow: 0 20px 60px rgba(0,0,0,0.35);">
+            <!-- Modal Header -->
+            <div class="modal-header bg-dark text-white rounded-0 px-4 py-3 border-bottom border-2 border-dark d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                    <span style="color:var(--mondo-red, #d63021); font-size:1.35rem; line-height:1;">📦</span>
+                    <h5 class="modal-title fw-black text-uppercase m-0" id="orderPaymentModalLabel" style="font-weight:900; letter-spacing:0.06em;">
+                        Order Confirmation &amp; Checkout
+                    </h5>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body p-4 bg-white">
+                <!-- 1. Top Section: Delivery Address Area -->
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="small fw-black text-uppercase text-muted m-0" style="letter-spacing:0.05em;">
+                            <i class="bi bi-geo-alt-fill text-danger me-1"></i>Delivery Address
+                        </label>
+                        <button type="button" class="btn btn-link text-dark fw-bold text-decoration-none small p-0" id="opmBtnToggleAddressList">
+                            <span id="opmBtnToggleAddressText">Change / Switch &rsaquo;</span>
+                        </button>
+                    </div>
+
+                    <!-- Selected Address Display Card -->
+                    <div id="opmSelectedAddressCard" class="p-3 border border-2 border-dark bg-light d-flex justify-content-between align-items-center" style="cursor:pointer; transition:background-color 0.15s ease;" title="Click to change or select delivery address">
+                        <div class="flex-grow-1" id="opmAddressContent">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="fw-bold text-dark fs-6" id="opmReceiverInfo">Recipient Name</span>
+                                <span class="badge bg-dark rounded-0 px-1 py-0 text-white" style="font-size:0.7rem;">DEFAULT</span>
+                            </div>
+                            <div class="text-muted small text-break" id="opmAddressInfo">Address Line, City, Postal Code</div>
+                        </div>
+                        <div class="ms-3 text-end flex-shrink-0">
+                            <i class="bi bi-chevron-right text-dark fs-5"></i>
+                        </div>
+                    </div>
+
+                    <!-- Expandable Address Selector / Switcher List -->
+                    <div id="opmAddressSelectorBox" class="mt-2 p-3 border border-2 border-dark bg-white d-none" style="box-shadow: inset 0 2px 6px rgba(0,0,0,0.05);">
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                            <span class="small fw-black text-uppercase text-dark">Select Delivery Address</span>
+                            <a href="/Account/Addresses" class="btn btn-sm btn-outline-dark rounded-0 fw-bold py-1 px-2">
+                                <i class="bi bi-geo-alt me-1"></i>Manage Addresses
+                            </a>
+                        </div>
+                        <div id="opmSavedAddressesList" class="d-flex flex-column gap-2" style="max-height:180px; overflow-y:auto;">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Middle Section: Products to Purchase (Selected Pressings) -->
+                <div class="mb-4">
+                    <label class="small fw-black text-uppercase text-muted mb-2 d-block" style="letter-spacing:0.05em;">
+                        <i class="bi bi-disc-fill text-danger me-1"></i>Selected Pressings (<span id="opmItemCount">1</span>)
+                    </label>
+                    <div id="opmItemsContainer" class="border border-2 border-dark p-3 d-flex flex-column gap-3" style="max-height:220px; overflow-y:auto; background:#fff;">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- 3. Bottom Section: Pricing Breakdown -->
+                <div class="p-3 bg-light border border-2 border-dark mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2 small">
+                        <span class="text-muted fw-bold text-uppercase">Items Subtotal:</span>
+                        <span class="fw-bold font-monospace text-dark" id="opmSubtotalText">&pound;0.00</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-2 small">
+                        <span class="text-muted fw-bold text-uppercase">
+                            Royal Mail Tracked Delivery:
+                            <span class="badge bg-dark rounded-0 text-white ms-1 px-1 py-0" style="font-size:0.7rem;">UK Standard</span>
+                        </span>
+                        <span class="fw-bold font-monospace text-dark" id="opmShippingText">+ &pound;0.00</span>
+                    </div>
+                    <div class="border-top border-dark my-2"></div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-black text-uppercase text-dark" style="font-size:1.05rem;">Total Amount:</span>
+                        <span class="fs-4 fw-black font-monospace" id="opmTotalText" style="color:var(--mondo-red, #d63021); font-weight:900;">&pound;0.00</span>
+                    </div>
+                </div>
+
+                <!-- 4. Footer Action Buttons: Pay Now & Cancel / Pay Later -->
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3 pt-2">
+                    <button type="button" class="btn btn-outline-dark rounded-0 fw-bold px-4 py-2 w-100 w-sm-auto text-uppercase" data-bs-dismiss="modal" id="btnOpmCancelPayLater" title="Order will remain in Pending Payment">
+                        <i class="bi bi-clock-history me-1"></i>Cancel &amp; Pay Later
+                    </button>
+                    <button type="button" class="btn btn-mondo-primary px-5 py-2 w-100 w-sm-auto fw-black text-uppercase fs-6" id="btnConfirmPayOrder">
+                        <i class="bi bi-credit-card me-1"></i>Pay Now <span id="opmPayBtnAmount">&pound;0.00</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 @Html.AntiForgeryToken()
 
 <style>
@@ -594,6 +804,8 @@
 
 @section Scripts {
 <script>
+    var currentPayingOrderId = null;
+    var orderPaymentModalInstance = null;
     const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
     const token = tokenInput ? tokenInput.value : "";
     const alertBox = document.getElementById("orderAlertBox");
@@ -681,11 +893,11 @@
                         return;
                     }
                     const t = data.tracking;
-                    document.getElementById('modalCarrierName').innerText = t.carrier || 'Carrier';
+                    document.getElementById('modalCarrierName').innerText = t.carrier || 'Royal Mail';
                     document.getElementById('modalTrackingNumber').innerText = t.trackingNumber || 'Pending';
                     document.getElementById('modalOrigin').innerText = t.originLocation || 'London, UK';
                     document.getElementById('modalDestination').innerText = `${t.destinationCity || ''} ${t.destinationPostalCode || ''} (${t.recipientName || ''})`.trim();
-                    document.getElementById('officialTrackingBtn').href = t.officialTrackingUrl || `https://t.17track.net/en#nums=${t.trackingNumber}`;
+                    document.getElementById('officialTrackingBtn').href = 'https://www.royalmail.com';
 
                     let html = '';
                     t.nodes.forEach(node => {
@@ -902,5 +1114,408 @@
             window.showAlertModal("A network error occurred while submitting review.", "Network Error", "bi bi-wifi-off text-danger", 1800);
         });
     }
+
+    // =========================================================================
+    // PENDING PAYMENT: 1-MINUTE REAL-TIME COUNTDOWN TIMER
+    // =========================================================================
+    // =========================================================================
+    // PENDING PAYMENT: REAL-TIME TICKING 1-MINUTE COUNTDOWN TIMER
+    // Uses absolute timestamps (Date.now()) to guarantee live ticking without drift
+    // =========================================================================
+    function updatePendingPaymentCountdowns() {
+        const now = Date.now();
+        const countdownEls = document.querySelectorAll('.js-order-countdown');
+        if (!countdownEls || countdownEls.length === 0) return;
+
+        countdownEls.forEach(function (el) {
+            let targetTime = el._targetEndTime;
+            if (!targetTime) {
+                let sec = parseInt(el.getAttribute('data-remaining-seconds'), 10);
+                if (isNaN(sec) || sec <= 0) {
+                    const createdAtStr = el.getAttribute('data-created-at');
+                    if (createdAtStr) {
+                        const createdAt = new Date(createdAtStr).getTime();
+                        sec = Math.max(0, Math.floor((createdAt + 60 * 1000 - now) / 1000));
+                    } else {
+                        sec = 0;
+                    }
+                }
+                targetTime = now + (sec * 1000);
+                el._targetEndTime = targetTime;
+            }
+
+            const remainingSec = Math.max(0, Math.ceil((targetTime - now) / 1000));
+            el.setAttribute('data-remaining-seconds', remainingSec);
+
+            const orderId = el.getAttribute('data-order-id');
+            const payBtn = document.querySelector(`.js-pay-pending-btn[data-order-id="${orderId}"]`);
+
+            if (remainingSec <= 0) {
+                el.className = "badge bg-danger rounded-0 px-2 py-2 text-uppercase fw-bold";
+                el.innerHTML = '<i class="bi bi-x-circle me-1"></i>Expired &amp; Voided';
+                if (payBtn) {
+                    payBtn.className = "btn btn-secondary rounded-0 fw-bold px-4 py-2 text-white disabled js-pay-pending-btn";
+                    payBtn.disabled = true;
+                    payBtn.innerHTML = '<i class="bi bi-clock-history me-1"></i>Order Expired';
+                }
+                if (window.currentPayingOrderId == orderId) {
+                    const opmPayBtn = document.getElementById('btnConfirmPayOrder');
+                    if (opmPayBtn) {
+                        opmPayBtn.disabled = true;
+                        opmPayBtn.innerHTML = '<i class="bi bi-clock-history me-1"></i>Order Expired';
+                    }
+                }
+            } else {
+                const minutes = Math.floor(remainingSec / 60);
+                const seconds = remainingSec % 60;
+                const formattedMin = minutes < 10 ? '0' + minutes : minutes;
+                const formattedSec = seconds < 10 ? '0' + seconds : seconds;
+
+                el.className = "badge bg-dark text-white rounded-0 px-2 py-2";
+                el.innerHTML = `<i class="bi bi-stopwatch text-danger me-1"></i>Expires in: ${formattedMin}:${formattedSec}`;
+            }
+        });
+    }
+
+    // Schedule live ticking every 500ms so countdown continuously updates in frontend
+    setInterval(updatePendingPaymentCountdowns, 500);
+    updatePendingPaymentCountdowns();
+
+    // =========================================================================
+    // PENDING PAYMENT: ORDER CONFIRMATION & CHECKOUT MODAL
+    // Matches Cart Checkout Confirmation Modal (Image 1) exactly
+    // =========================================================================
+    let cachedSavedAddresses = null;
+
+    function loadSavedAddressesIntoOpm() {
+        const listContainer = document.getElementById('opmSavedAddressesList');
+        if (!listContainer) return;
+
+        function renderAddresses(addresses) {
+            listContainer.innerHTML = '';
+            if (!addresses || addresses.length === 0) {
+                listContainer.innerHTML = '<div class="text-muted small p-2">No other saved addresses found.</div>';
+                return;
+            }
+            addresses.forEach(function (addr) {
+                const item = document.createElement('div');
+                item.className = 'p-2 border border-dark bg-light d-flex justify-content-between align-items-center mb-1';
+                item.style.cursor = 'pointer';
+                item.innerHTML = `
+                    <div class="flex-grow-1 min-w-0 me-2">
+                        <div class="fw-bold small text-dark">${addr.recipientName} (${addr.phoneNumber || ''}) ${addr.isDefault ? '<span class="badge bg-dark rounded-0 ms-1 px-1 py-0 text-white" style="font-size:0.65rem;">DEFAULT</span>' : ''}</div>
+                        <div class="text-muted small text-truncate">${addr.formattedAddress}</div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-dark rounded-0 fw-bold px-2 py-0 flex-shrink-0">Use</button>
+                `;
+                item.onclick = function () {
+                    const receiverInfo = document.getElementById('opmReceiverInfo');
+                    if (receiverInfo) receiverInfo.textContent = `${addr.recipientName} (${addr.phoneNumber || ''})`;
+                    const addressInfo = document.getElementById('opmAddressInfo');
+                    if (addressInfo) addressInfo.textContent = addr.formattedAddress;
+                    document.getElementById('opmAddressSelectorBox')?.classList.add('d-none');
+                };
+                listContainer.appendChild(item);
+            });
+        }
+
+        if (cachedSavedAddresses) {
+            renderAddresses(cachedSavedAddresses);
+        } else {
+            fetch('/Cart/GetCheckoutPreview')
+                .then(r => r.json())
+                .then(res => {
+                    if (res.success && res.addresses) {
+                        cachedSavedAddresses = res.addresses;
+                        renderAddresses(res.addresses);
+                    }
+                })
+                .catch(() => {});
+        }
+    }
+
+    // Toggle address list
+    document.getElementById('opmBtnToggleAddressList')?.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const box = document.getElementById('opmAddressSelectorBox');
+        if (box) {
+            box.classList.toggle('d-none');
+            if (!box.classList.contains('d-none')) {
+                loadSavedAddressesIntoOpm();
+            }
+        }
+    });
+
+    document.getElementById('opmSelectedAddressCard')?.addEventListener('click', function () {
+        const box = document.getElementById('opmAddressSelectorBox');
+        if (box) {
+            box.classList.toggle('d-none');
+            if (!box.classList.contains('d-none')) {
+                loadSavedAddressesIntoOpm();
+            }
+        }
+    });
+
+    window.openOrderPaymentModal = function (orderId) {
+        window.currentPayingOrderId = orderId;
+
+        // Try getting structured data from JSON script tag
+        let data = null;
+        const scriptEl = document.getElementById(`order-data-${orderId}`);
+        if (scriptEl) {
+            try {
+                data = JSON.parse(scriptEl.textContent);
+            } catch (e) {
+                console.warn('Could not parse order JSON script block', e);
+            }
+        }
+
+        const card = document.querySelector(`.js-order-card[data-order-id="${orderId}"]`);
+
+        // If JSON wasn't parsed, extract cleanly from card DOM elements as resilient fallback
+        if (!data && card) {
+            const rawOrderNo = card.querySelector('.card-header span.font-monospace')?.textContent?.trim() || '';
+            const orderNoClean = rawOrderNo.replace(/^Order\s*#?/, '').trim();
+            const totalText = card.querySelector('.card-header span.fs-6.fw-black')?.textContent?.replace('£', '').trim() || '0.00';
+            const subtotalText = card.querySelector('.border-start-lg span.font-monospace')?.textContent?.replace('£', '').trim() || totalText;
+            const receiverText = card.querySelector('.border-start-lg .fw-bold.text-dark')?.textContent?.trim() || '';
+            const addressText = card.querySelector('.border-start-lg .small.text-muted.text-break')?.textContent?.trim() || '';
+
+            data = {
+                id: orderId,
+                orderNo: orderNoClean,
+                receiverName: receiverText,
+                receiverPhone: '',
+                receiverAddress: addressText,
+                shippingFee: 0,
+                itemsSubtotal: parseFloat(subtotalText) || 0,
+                totalAmount: parseFloat(totalText) || 0,
+                remainingSeconds: 60,
+                isExpired: false,
+                items: []
+            };
+        }
+
+        if (!data) {
+            alert('Order information could not be retrieved.');
+            return;
+        }
+
+        // Check countdown
+        const countdownEl = document.querySelector(`.js-order-countdown[data-order-id="${orderId}"]`);
+        let currentRemaining = data.remainingSeconds || 60;
+        if (countdownEl) {
+            const secAttr = parseInt(countdownEl.getAttribute('data-remaining-seconds'), 10);
+            if (!isNaN(secAttr)) currentRemaining = secAttr;
+        }
+
+        if (currentRemaining <= 0 || data.isExpired) {
+            if (typeof window.showAlertModal === 'function') {
+                window.showAlertModal('This order has expired and can no longer be paid.', 'Order Expired', 'bi bi-clock-history text-danger');
+            } else {
+                alert('This order has expired and can no longer be paid.');
+            }
+            return;
+        }
+
+        // Close address selector if open
+        document.getElementById('opmAddressSelectorBox')?.classList.add('d-none');
+
+        // Fill modal address matching Image 1
+        const receiverInfo = document.getElementById('opmReceiverInfo');
+        if (receiverInfo) {
+            receiverInfo.textContent = data.receiverPhone ? `${data.receiverName} (${data.receiverPhone})` : data.receiverName;
+        }
+
+        const addressInfo = document.getElementById('opmAddressInfo');
+        if (addressInfo) addressInfo.textContent = data.receiverAddress;
+
+        const subtotalText = Number(data.itemsSubtotal || data.totalAmount).toFixed(2);
+        const shippingText = Number(data.shippingFee || 0).toFixed(2);
+        const totalText = Number(data.totalAmount).toFixed(2);
+
+        const subtotalEl = document.getElementById('opmSubtotalText');
+        if (subtotalEl) subtotalEl.textContent = '£' + subtotalText;
+
+        const shippingEl = document.getElementById('opmShippingText');
+        if (shippingEl) shippingEl.textContent = '+ £' + shippingText;
+
+        const totalEl = document.getElementById('opmTotalText');
+        if (totalEl) totalEl.textContent = '£' + totalText;
+
+        const payBtnAmountEl = document.getElementById('opmPayBtnAmount');
+        if (payBtnAmountEl) payBtnAmountEl.textContent = '£' + totalText;
+
+        // Render items container matching Image 1
+        const itemsContainer = document.getElementById('opmItemsContainer');
+        const itemCountEl = document.getElementById('opmItemCount');
+        if (itemsContainer) {
+            itemsContainer.innerHTML = '';
+            if (data.items && data.items.length) {
+                if (itemCountEl) itemCountEl.textContent = data.items.length;
+                data.items.forEach(function (item) {
+                    const row = document.createElement('div');
+                    row.className = 'd-flex align-items-center gap-3 pb-3 border-bottom';
+                    row.innerHTML = `
+                        <img src="${item.imageUrl}" alt="${item.title}" class="border border-2 border-dark object-fit-cover flex-shrink-0" style="width:68px; height:68px;" />
+                        <div class="flex-grow-1 min-w-0">
+                            <h6 class="fw-bold mb-1 text-dark text-truncate">${item.title}</h6>
+                            <div class="small text-muted">Qty: ${item.quantity} &bull; Unit: £${Number(item.price).toFixed(2)}</div>
+                            <div class="small text-muted font-monospace" style="font-size:0.75rem;">Seller: Mondo Vinyl Vault</div>
+                        </div>
+                        <div class="text-end">
+                            <div class="fw-black font-monospace" style="color:var(--mondo-red, #d63021); font-size:1.15rem;">
+                                £${Number(item.subtotal).toFixed(2)}
+                            </div>
+                        </div>
+                    `;
+                    itemsContainer.appendChild(row);
+                });
+            } else if (card) {
+                const cardItems = card.querySelectorAll('.col-12.col-lg-7 .d-flex.align-items-center.gap-3');
+                if (itemCountEl) itemCountEl.textContent = cardItems.length;
+                cardItems.forEach(function (ci) {
+                    const clone = ci.cloneNode(true);
+                    clone.querySelectorAll('button, .badge').forEach(b => b.remove());
+                    const infoDiv = clone.querySelector('.flex-grow-1');
+                    if (infoDiv && !infoDiv.textContent.includes('Seller:')) {
+                        const sellerEl = document.createElement('div');
+                        sellerEl.className = 'small text-muted font-monospace';
+                        sellerEl.style.fontSize = '0.75rem';
+                        sellerEl.textContent = 'Seller: Mondo Vinyl Vault';
+                        infoDiv.appendChild(sellerEl);
+                    }
+                    clone.className = 'd-flex align-items-center gap-3 pb-3 border-bottom';
+                    itemsContainer.appendChild(clone);
+                });
+            }
+        }
+
+        const payBtn = document.getElementById('btnConfirmPayOrder');
+        if (payBtn) {
+            payBtn.disabled = false;
+            payBtn.innerHTML = `<i class="bi bi-credit-card me-1"></i>Pay Now <span id="opmPayBtnAmount">£${totalText}</span>`;
+        }
+
+        const modalEl = document.getElementById('orderPaymentModal');
+        if (modalEl) {
+            if (window.bootstrap && bootstrap.Modal) {
+                orderPaymentModalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
+                orderPaymentModalInstance.show();
+            } else if (window.$) {
+                $('#orderPaymentModal').modal('show');
+            }
+        }
+    };
+
+    window.payPendingOrder = function (orderId, orderNo, amount) {
+        window.openOrderPaymentModal(orderId);
+    };
+
+    // Wire Pay Now inside Modal
+    const confirmPayBtn = document.getElementById('btnConfirmPayOrder');
+    if (confirmPayBtn) {
+        confirmPayBtn.onclick = function () {
+            if (!window.currentPayingOrderId) return;
+            const btn = this;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing Payment...';
+
+            fetch('/Cart/PayPendingOrder', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({ orderId: window.currentPayingOrderId })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    if (orderPaymentModalInstance) {
+                        orderPaymentModalInstance.hide();
+                    } else if (window.$) {
+                        $('#orderPaymentModal').modal('hide');
+                    }
+                    if (typeof window.showAlertModal === 'function') {
+                        window.showAlertModal(data.message || 'Payment Successful!', 'Payment Completed', 'bi bi-check-circle-fill text-success', 1600)
+                            .then(() => location.reload());
+                    } else {
+                        alert(data.message || 'Payment Successful!');
+                        location.reload();
+                    }
+                } else {
+                    btn.disabled = false;
+                    const amountText = document.getElementById('opmTotalText')?.textContent || '';
+                    btn.innerHTML = `<i class="bi bi-credit-card me-1"></i>Pay Now <span id="opmPayBtnAmount">${amountText}</span>`;
+                    if (typeof window.showAlertModal === 'function') {
+                        window.showAlertModal(data.message || 'Payment could not be completed.', 'Payment Notice', 'bi bi-exclamation-triangle-fill text-danger', 2000);
+                    } else {
+                        alert(data.message || 'Payment could not be completed.');
+                    }
+                }
+            })
+            .catch(() => {
+                btn.disabled = false;
+                const amountText = document.getElementById('opmTotalText')?.textContent || '';
+                btn.innerHTML = `<i class="bi bi-credit-card me-1"></i>Pay Now <span id="opmPayBtnAmount">${amountText}</span>`;
+                alert('A network error occurred. Please try again.');
+            });
+        };
+    }
+
+    // =========================================================================
+    // PENDING PAYMENT: CANCEL ORDER
+    // =========================================================================
+    function cancelPendingOrder(orderId, orderNo) {
+        const doCancel = function () {
+            fetch('/Cart/CancelPendingOrder', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({ orderId: orderId })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    if (typeof window.showAlertModal === 'function') {
+                        window.showAlertModal(data.message || `Order #${orderNo} has been cancelled.`, 'Order Cancelled', 'bi bi-check-circle-fill text-dark', 1500)
+                            .then(() => location.reload());
+                    } else {
+                        alert(data.message || `Order #${orderNo} has been cancelled.`);
+                        location.reload();
+                    }
+                } else {
+                    if (typeof window.showAlertModal === 'function') {
+                        window.showAlertModal(data.message || 'Failed to cancel order.', 'Cancellation Error', 'bi bi-exclamation-triangle-fill text-danger', 1800);
+                    } else {
+                        alert(data.message || 'Failed to cancel order.');
+                    }
+                }
+            })
+            .catch(() => {
+                alert('A network error occurred while cancelling order.');
+            });
+        };
+
+        if (typeof window.showConfirmDialog === 'function') {
+            window.showConfirmDialog({
+                title: 'Cancel Pending Order',
+                message: `Are you sure you want to cancel Order #${orderNo}? The reserved vinyl pressing copies will be released back to the catalog.`,
+                confirmText: 'Cancel Order',
+                confirmClass: 'btn-danger',
+                iconClass: 'bi bi-exclamation-triangle-fill text-danger'
+            }).then(confirmed => {
+                if (confirmed) doCancel();
+            });
+        } else {
+            if (confirm(`Are you sure you want to cancel Order #${orderNo}? Stock will be released.`)) {
+                doCancel();
+            }
+        }
+    }
 </script>
 }
+
