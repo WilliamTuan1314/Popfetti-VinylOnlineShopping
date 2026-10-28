@@ -1151,7 +1151,7 @@
             const payBtn = document.querySelector(`.js-pay-pending-btn[data-order-id="${orderId}"]`);
 
             if (remainingSec <= 0) {
-                el.className = "badge bg-danger rounded-0 px-2 py-2 text-uppercase fw-bold";
+                el.className = "badge bg-danger rounded-0 px-2 py-2 text-uppercase fw-bold js-order-countdown";
                 el.innerHTML = '<i class="bi bi-x-circle me-1"></i>Expired &amp; Voided';
                 if (payBtn) {
                     payBtn.className = "btn btn-secondary rounded-0 fw-bold px-4 py-2 text-white disabled js-pay-pending-btn";
@@ -1165,13 +1165,19 @@
                         opmPayBtn.innerHTML = '<i class="bi bi-clock-history me-1"></i>Order Expired';
                     }
                 }
+                if (!el._autoReloadScheduled) {
+                    el._autoReloadScheduled = true;
+                    setTimeout(function () {
+                        location.reload();
+                    }, 2000);
+                }
             } else {
                 const minutes = Math.floor(remainingSec / 60);
                 const seconds = remainingSec % 60;
                 const formattedMin = minutes < 10 ? '0' + minutes : minutes;
                 const formattedSec = seconds < 10 ? '0' + seconds : seconds;
 
-                el.className = "badge bg-dark text-white rounded-0 px-2 py-2";
+                el.className = "badge bg-dark text-white rounded-0 px-2 py-2 js-order-countdown";
                 el.innerHTML = `<i class="bi bi-stopwatch text-danger me-1"></i>Expires in: ${formattedMin}:${formattedSec}`;
             }
         });

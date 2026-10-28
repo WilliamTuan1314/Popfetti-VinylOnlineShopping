@@ -10,6 +10,7 @@ namespace Popfetti.Models.ViewModels
         public string StatusFilter { get; set; } = "All"; // All, PendingPayment, PendingShipment, Shipped, Completed, Reviewed
         public int TotalOrders { get; set; }
         public int TotalReviews { get; set; }
+        public int PendingPaymentCount { get; set; }
         public int PageIndex { get; set; } = 1;
         public int PageSize { get; set; } = 5;
         public int TotalPages => PageSize > 0

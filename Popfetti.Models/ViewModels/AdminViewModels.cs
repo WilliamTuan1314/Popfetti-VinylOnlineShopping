@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
 
 namespace Popfetti.Models.ViewModels
 {
@@ -88,5 +88,11 @@ namespace Popfetti.Models.ViewModels
 
         public string? SearchTerm { get; set; }
         public string StatusFilter { get; set; } = "All"; // All, PendingPayment, PendingShipment, Shipped, Completed, Closed, Cancelled
+    }
+
+    public class BatchRejectRequest
+    {
+        public List<long> Ids { get; set; } = new();
+        public string Reason { get; set; } = string.Empty;
     }
 }

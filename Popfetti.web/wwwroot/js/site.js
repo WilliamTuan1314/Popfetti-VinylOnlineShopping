@@ -227,6 +227,10 @@ $(function () {
     }
 
     function renderCartHtml(data) {
+        if (!data) return;
+        if (data.cart) {
+            data = data.cart;
+        }
         var items = data.items || [];
         currentCartItems = items;
         var totalQty = data.totalCount || 0;
@@ -469,7 +473,7 @@ $(function () {
                 }
 
                 if (res.success) {
-                    renderCartHtml(res);
+                    renderCartHtml(res.cart || res);
                     showCartToast(title, price.toFixed(2), addQty);
                     openCartDrawer();
                 } else {

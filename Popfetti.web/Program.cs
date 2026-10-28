@@ -6,6 +6,8 @@ using Popfetti.DataAccess.Repository;
 using Popfetti.DataAccess.Repository.IRepository;
 using Popfetti.DataAccess.Security;
 using Popfetti.Models;
+using Popfetti.Services.Implementations;
+using Popfetti.Services.Interfaces;
 using Popfetti.Utility;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -50,6 +52,14 @@ builder.Services.ConfigureApplicationCookie(options =>
 // 4. Dependency Injection: Unit of Work and DbInitializer
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IDbInitializer, DbInitializer>();
+
+// 4.5 Business Services Layer (N-Tier Architecture)
+builder.Services.AddScoped<ICartService, CartService>();
+builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<IVinylService, VinylService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IAdminService, AdminService>();
 
 // 5. Register MemoryCache (for verification codes and 60s cooldown) and email sender service (QQ SMTP)
 builder.Services.AddMemoryCache();

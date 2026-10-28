@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Popfetti.Models\Popfetti.Models.csproj" />
     <ProjectReference Include="..\Popfetti.DataAccess\Popfetti.DataAccess.csproj" />
+    <ProjectReference Include="..\Popfetti.Services\Popfetti.Services.csproj" />
     <ProjectReference Include="..\Popfetti.Utility\Popfetti.Utility.csproj" />
   </ItemGroup>
 
