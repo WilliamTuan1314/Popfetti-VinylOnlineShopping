@@ -18,6 +18,8 @@ namespace Popfetti.web.Controllers
             _cartService = cartService;
         }
 
+        //new Lihuan Teng
+
         // 1. Get current user's crate
         [HttpGet]
         public async Task<IActionResult> GetCart()
