@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-
+// Author: MengZe Yan (Storefront UI & Catalog Specialist)
 namespace Popfetti.Models
 {
     public class MusicVinyl

@@ -1,5 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
-
+// Author: MengZe Yan (Storefront UI & Catalog Specialist)
 namespace Popfetti.Models
 {
     public class MusicGenre

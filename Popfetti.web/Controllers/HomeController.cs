@@ -2,7 +2,7 @@ using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Popfetti.Services.Interfaces;
 using Popfetti.web.Models;
-
+// Author: MengZe Yan (Storefront UI & Catalog Specialist)
 namespace Popfetti.web.Controllers
 {
     /// <summary>

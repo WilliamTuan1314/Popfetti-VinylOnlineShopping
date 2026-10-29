@@ -1,5 +1,5 @@
 ﻿using System.Text.Json;
-
+// Author: MengZe Yan (Storefront UI & Catalog Specialist)
 namespace Popfetti.Models.ViewModels
 {
     public static class VinylImageHelper

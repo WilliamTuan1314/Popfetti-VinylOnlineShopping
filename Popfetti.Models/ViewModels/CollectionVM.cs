@@ -1,4 +1,5 @@
 ﻿namespace Popfetti.Models.ViewModels
+// Author: MengZe Yan (Storefront UI & Catalog Specialist)
 {
     public class FacetOption<T>
     {
