@@ -8,7 +8,7 @@ using Popfetti.Models;
 using Popfetti.Models.ViewModels;
 using Popfetti.Services.Interfaces;
 using Popfetti.Utility;
-
+// Author: MengZe Yan (Storefront UI & Catalog Specialist)
 namespace Popfetti.Services.Implementations
 {
     public class VinylService : IVinylService

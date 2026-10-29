@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using Popfetti.Models.ViewModels;
-
+// Author: MengZe Yan (Storefront UI & Catalog Specialist)
 namespace Popfetti.Services.Interfaces
 {
     public interface IVinylService

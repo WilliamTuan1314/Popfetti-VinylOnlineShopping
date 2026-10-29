@@ -1,7 +1,7 @@
 using Popfetti.DataAccess.Data;
 using Popfetti.DataAccess.Repository.IRepository;
 using Popfetti.Models;
-
+// Author: MengZe Yan (Storefront UI & Catalog Specialist)
 namespace Popfetti.DataAccess.Repository
 {
     public class MusicVinylRepository : Repository<MusicVinyl>, IMusicVinylRepository
