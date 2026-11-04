@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿// Author: Leyang Sun (Identity & Security Specialist) | Extended Identity User Entity (ShopName, Status, FullName)` |
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Identity;
 
 namespace Popfetti.Models

@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿// Author: Leyang Sun (Identity & Security Specialist) | Shipping Address Input & Display ViewModel` |
+using System.ComponentModel.DataAnnotations;
 
 namespace Popfetti.Models.ViewModels
 {

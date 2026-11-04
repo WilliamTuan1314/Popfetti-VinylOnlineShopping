@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿// Author: Leyang Sun (Identity & Security Specialist) | Shipping Address Entity with Foreign Key Isolation` |
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Popfetti.Models
