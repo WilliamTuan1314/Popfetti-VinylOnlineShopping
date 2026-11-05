@@ -1,3 +1,4 @@
+// Author: Leyang Sun (Identity & Security Specialist) | User Profile Service Interface Contract` |
 using System.Security.Claims;
 using Popfetti.Models.ViewModels;
 

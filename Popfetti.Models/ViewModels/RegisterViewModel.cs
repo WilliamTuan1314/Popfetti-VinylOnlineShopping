@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿// Author: Leyang Sun (Identity & Security Specialist) | User Registration Form ViewModel with Strong Password Annotations` |
+using System.ComponentModel.DataAnnotations;
 
 namespace Popfetti.Models.ViewModels
 {

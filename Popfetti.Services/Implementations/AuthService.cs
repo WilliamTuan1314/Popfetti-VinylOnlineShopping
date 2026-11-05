@@ -1,3 +1,4 @@
+// Author: Leyang Sun (Identity & Security Specialist) | Authentication Service (PBKDF2 Hashing, Brute-Force Lockout, Session Claims)` |
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Caching.Memory;
