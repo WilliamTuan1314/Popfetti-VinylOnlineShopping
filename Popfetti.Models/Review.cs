@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿// Author: Lihuan Teng (Checkout & Fulfillment Specialist) | Acoustic Review Entity with Verified Receipt Ownership Enforcement` |
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Popfetti.Models

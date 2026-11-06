@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿// Author: Lihuan Teng (Checkout & Fulfillment Specialist) | OrderItem Detail Entity with Multi-Seller Scoping (SellerId Foreign Key)` |
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Popfetti.Models

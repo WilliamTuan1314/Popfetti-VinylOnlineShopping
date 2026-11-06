@@ -1,3 +1,4 @@
+// Author: Lihuan Teng (Checkout & Fulfillment Specialist) | Cart Item, Summary DTO, and Checkout Preview ViewModels` |
 using System.ComponentModel.DataAnnotations;
 
 namespace Popfetti.Models.ViewModels

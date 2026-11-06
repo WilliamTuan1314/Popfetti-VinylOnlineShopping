@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿// Author: Lihuan Teng (Checkout & Fulfillment Specialist) | Shopping Cart Entity with Composite Unique Index [ApplicationUserId, VinylId]` |
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Popfetti.Models
