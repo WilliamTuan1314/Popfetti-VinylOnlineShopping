@@ -1,3 +1,4 @@
+// Configured & Integrated by: Member 2 (UI Baseline Architect) | jQuery Core DOM & Event Library
 /*!
  * jQuery JavaScript Library v3.6.0
  * https://jquery.com/
