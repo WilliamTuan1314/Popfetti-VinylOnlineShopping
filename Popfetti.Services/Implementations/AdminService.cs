@@ -9,12 +9,17 @@ using Popfetti.Utility;
 
 namespace Popfetti.Services.Implementations
 {
-    public class AdminService : IAdminService
+        // бя Jin Jiayi Core Contribution:
+        // Implements the administrative business logic defined in IAdminService.
+        // Handles dashboard statistics, product auditing, user management, and global order monitoring.
+        public class AdminService : IAdminService
     {
         private readonly ApplicationDbContext _db;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly ILogger<AdminService> _logger;
 
+        // Initializes the service with the database context, ASP.NET Core Identity user manager,
+        // and logger required for administrative operations.
         public AdminService(
             ApplicationDbContext db,
             UserManager<ApplicationUser> userManager,
@@ -24,7 +29,9 @@ namespace Popfetti.Services.Implementations
             _userManager = userManager;
             _logger = logger;
         }
-
+        // бя Jin Jiayi Core Contribution:
+        // Collects platform statistics, including active vinyls, orders, GMV, pending audits,
+        // total users, recent activity, 30-day trends, and genre-based statistics.
         public async Task<AdminDashboardVM> GetDashboardAsync()
         {
             var now = DateTime.UtcNow;
@@ -146,7 +153,9 @@ namespace Popfetti.Services.Implementations
                 GenreDistribution = genreStats
             };
         }
-
+        // Retrieves the product audit list with keyword search, audit status filtering,
+        // genre and vinyl type filtering, and pagination.
+        // Also loads the genre and vinyl type options for the filter controls.
         public async Task<ProductAuditVM> GetProductAuditListAsync(string? q, string status, int? genreId, int? typeId, int page, int pageSize)
         {
             if (pageSize != 10 && pageSize != 20 && pageSize != 30 && pageSize != 50)
@@ -212,7 +221,9 @@ namespace Popfetti.Services.Implementations
                 VinylTypes = vinylTypes
             };
         }
-
+        // бя Jin Jiayi Core Contribution:
+        // Approves a product by setting its audit status to Approved and its listing status to Active.
+        // Clears the rejection reason, records the publication time, saves the changes, and logs the operation.
         public async Task<(bool Success, string Message)> ApproveProductAsync(long id)
         {
             var product = await _db.MusicVinyls.FirstOrDefaultAsync(v => v.Id == id);
@@ -236,7 +247,9 @@ namespace Popfetti.Services.Implementations
 
             return (true, $"Product '{product.Title}' approved and listed live in shop.");
         }
-
+        // бя Jin Jiayi Core Contribution:
+        // Rejects a product and requires a non-empty rejection reason.
+        // Sets the product status to Draft, stores the trimmed reason, saves the changes, and logs the operation.
         public async Task<(bool Success, string Message)> RejectProductAsync(long id, string reason)
         {
             if (string.IsNullOrWhiteSpace(reason))
@@ -264,7 +277,8 @@ namespace Popfetti.Services.Implementations
 
             return (true, $"Product rejected with reason: '{reason.Trim()}'.");
         }
-
+        // Approves multiple selected products in one operation.
+        // Updates their audit status, listing status, rejection reason, and publication time.
         public async Task<(bool Success, string Message)> BatchApproveAsync(List<long> ids)
         {
             if (ids == null || ids.Count == 0)
@@ -286,7 +300,8 @@ namespace Popfetti.Services.Implementations
 
             return (true, $"Successfully approved and published {products.Count} products.");
         }
-
+        // Rejects multiple selected products using a shared rejection reason.
+        // Validates the selected IDs and reason before updating and saving the products.
         public async Task<(bool Success, string Message)> BatchRejectAsync(BatchRejectRequest req)
         {
             if (req == null || req.Ids == null || req.Ids.Count == 0)
@@ -312,7 +327,9 @@ namespace Popfetti.Services.Implementations
 
             return (true, $"Successfully rejected {products.Count} products.");
         }
-
+        // бя Jin Jiayi Core Contribution:
+        // Retrieves users for the management page with keyword search, status filtering,
+        // role filtering, and pagination. Loads each user's role through UserManager.
         public async Task<UserManagementVM> GetUserManagementListAsync(string? q, string role, string status, int page, int pageSize)
         {
             if (pageSize <= 0) pageSize = 8;
@@ -381,7 +398,9 @@ namespace Popfetti.Services.Implementations
                 StatusFilter = status
             };
         }
-
+        // бя Jin Jiayi Core Contribution:
+        // Changes a user's account status and prevents the current administrator from suspending their own account.
+        // Updates the user through ASP.NET Core Identity and refreshes the security stamp for suspended or inactive accounts.
         public async Task<(bool Success, string Message, string? UserId, string? Status)> ToggleUserStatusAsync(string currentAdminId, string userId, string newStatus)
         {
             if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(newStatus))
@@ -423,7 +442,8 @@ namespace Popfetti.Services.Implementations
 
             return (true, $"User account status updated to '{newStatus}'.", user.Id, user.Status);
         }
-
+        // Retrieves global order records with keyword search, order status filtering, and pagination.
+        // Includes buyer and order item data for the administration page.
         public async Task<GlobalOrdersVM> GetGlobalOrdersAsync(string? q, string status, int page, int pageSize)
         {
             if (pageSize <= 0) pageSize = 8;
@@ -466,7 +486,8 @@ namespace Popfetti.Services.Implementations
                 StatusFilter = status
             };
         }
-
+        // Retrieves detailed order information, including buyer, delivery, payment, and item snapshot data.
+        // Returns a failure result when the order cannot be found.
         public async Task<object> GetOrderDetailAsync(long id)
         {
             var order = await _db.Orders
