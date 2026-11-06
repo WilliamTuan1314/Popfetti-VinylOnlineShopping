@@ -1,4 +1,8 @@
-﻿@model Popfetti.Models.ViewModels.GlobalOrdersVM
+﻿@* ★ Jin Jiyi Core Contribution:
+   Global order management view.
+   Allows administrators to search, filter, inspect, and monitor platform-wide orders. *@
+@model Popfetti.Models.ViewModels.GlobalOrdersVM
+@* Configures the shared workspace layout and the global order management page title. *@
 @{
     Layout = "_WorkspaceLayout";
     ViewData["Title"] = "Global Orders Management";
@@ -8,6 +12,9 @@
 <div class="w-100">
 
     <!-- Search & Filter Controls -->
+    <!-- ★ Jin Jiayi Core Contribution:
+     Provides order search by order number, buyer email, or recipient name.
+     Allows administrators to filter orders by transaction status and reset the filters. -->
     <div class="bg-white p-4 border border-2 border-dark mb-4" style="box-shadow:0 8px 24px rgba(0,0,0,0.04);">
         <form method="get" asp-action="GlobalOrders" class="row g-3 align-items-end">
             <div class="col-12 col-md-6">
@@ -36,6 +43,10 @@
     </div>
 
     <!-- Orders Table -->
+    <!-- ★ Jin Jiayi Core Contribution:
+     Displays platform-wide order records, including buyer details, delivery destination,
+     total amount, order status, logistics information, and order creation time.
+     Provides actions to inspect order snapshots and tracking information. -->
     @if (Model.Orders.Count == 0)
     {
         <div class="bg-white p-5 border border-2 border-dark text-center my-4">
@@ -120,6 +131,8 @@
         </div>
 
         <!-- Pagination (Always visible) -->
+        <!-- Provides navigation through the global order records.
+        Preserves the current search term, status filter, and page size. -->
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-3 border-top border-dark">
             <div class="small text-muted fw-bold">
                 @if (Model.TotalOrders > 0)
@@ -167,6 +180,8 @@
 </div>
 
 <!-- Modal: Order Snapshot Detail Modal -->
+<!-- Displays a detailed order snapshot, including buyer information, shipping destination,
+     tracking details, itemized products, prices, shipping fee, and total amount. -->
 <div class="modal fade" id="orderSnapshotModal" tabindex="-1" aria-labelledby="orderSnapshotModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content rounded-0 border border-3 border-dark">
@@ -189,10 +204,12 @@
 
 @section Scripts {
 <script>
+    // Initializes the order snapshot modal and its event handlers after the page has loaded.
     document.addEventListener("DOMContentLoaded", function () {
         const snapshotModal = new bootstrap.Modal(document.getElementById("orderSnapshotModal"));
         const snapshotBody = document.getElementById("orderSnapshotBody");
 
+        // Registers click handlers for the order snapshot buttons in the orders table.
         document.querySelectorAll(".view-order-btn").forEach(btn => {
             btn.addEventListener("click", function () {
                 const orderId = this.dataset.id;
@@ -201,8 +218,11 @@
                         <div class="spinner-border text-dark" role="status"></div>
                         <div class="mt-2 small">Loading transaction snapshot...</div>
                     </div>`;
+                // Displays the loading state before requesting the selected order's details.
                 snapshotModal.show();
-
+                // ★ Jin Jiayi Core Contribution:
+                // Requests the selected order's detailed snapshot from the AdminController
+                // and processes the returned JSON response.
                 fetch("/Admin/OrderDetail?id=" + orderId)
                     .then(res => res.json())
                     .then(data => {
@@ -213,6 +233,8 @@
 
                         const o = data.order;
                         let itemsHtml = "";
+                        // Builds the itemized order table using the product snapshot data,
+                        // including product image, title, seller, price, quantity, and subtotal.
                         o.items.forEach(it => {
                             const imgSrc = it.image || "https://mondoshop.com/cdn/shop/files/Record_Shop_Homepage-Hero_1920x1080_1_1920x640_crop_center.progressive.jpg?v=1619629172";
                             itemsHtml += `
@@ -229,7 +251,7 @@
                                     <td class="text-end fw-bold">&pound;${parseFloat(it.subtotal).toFixed(2)}</td>
                                 </tr>`;
                         });
-
+                        // Renders the complete order snapshot after the server successfully returns the order details.
                         snapshotBody.innerHTML = `
                             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-3 border-bottom border-dark border-opacity-25">
                                 <div>
@@ -285,6 +307,7 @@
                                 </div>
                             </div>`;
                     })
+                    // Handles request failures and displays an error message in the order snapshot modal.
                     .catch(err => {
                         console.error(err);
                         snapshotBody.innerHTML = `<div class="alert alert-danger rounded-0">Error loading snapshot.</div>`;

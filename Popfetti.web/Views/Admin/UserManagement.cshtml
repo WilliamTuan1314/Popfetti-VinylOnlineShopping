@@ -1,4 +1,8 @@
-﻿@model Popfetti.Models.ViewModels.UserManagementVM
+﻿@* ★ Jin Jiayi Core Contribution:
+   User management view for administrators.
+   Supports user search, role and status filtering, account status management, and pagination. *@
+@model Popfetti.Models.ViewModels.UserManagementVM
+@* Configures the shared workspace layout and sets the user management page title. *@
 @{
     Layout = "_WorkspaceLayout";
     ViewData["Title"] = "User Management";
@@ -9,6 +13,9 @@
     <div id="userAlertBox" class="alert d-none rounded-0 border-2 border-dark mb-4 fw-bold"></div>
 
     <!-- 1. Top Search & Filter Bar -->
+    <!-- ★ Jin Jiayi Core Contribution:
+     Provides keyword search by name or email, role filtering, and account status filtering.
+     The reset link clears the current search and filter criteria. -->
     <div class="bg-white p-4 border border-2 border-dark mb-4" style="box-shadow:0 8px 24px rgba(0,0,0,0.04);">
         <form method="get" asp-action="UserManagement" class="row g-3 align-items-end">
             <div class="col-12 col-md-5">
@@ -43,6 +50,10 @@
     </div>
 
     <!-- 2. Users Table -->
+    <!-- ★ Jin Jiayi Core Contribution:
+     Displays platform user accounts with their ID, role, name, email, and account status.
+     Protects administrator accounts from being disabled through this page.
+     Provides enable or disable actions for other users. -->
     <div class="bg-white border border-2 border-dark mb-4" style="box-shadow:0 8px 24px rgba(0,0,0,0.04);">
         <div class="d-flex justify-content-between align-items-center p-3 border-bottom border-dark bg-light">
             <h5 class="fw-black text-uppercase m-0">Platform User Accounts</h5>
@@ -139,6 +150,8 @@
     </div>
 
     <!-- 3. Pagination Controller (Always visible) -->
+    <!-- Provides navigation between user list pages.
+     Preserves the current search term, role filter, status filter, and page size. -->
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-3 border-top border-dark">
         <div class="small text-muted fw-bold">
             @if (Model.TotalUsers > 0)
@@ -186,15 +199,19 @@
         </nav>
     </div>
 </div>
-
+@* Generates the anti-forgery token used to protect account status update requests. *@
 @Html.AntiForgeryToken()
 
 @section Scripts {
 <script>
+    // Initializes the user management interactions in a private function scope.
+    // Sets up account status controls after the page has loaded.
     (function () {
         function initUserManagement() {
             const alertBox = document.getElementById("userAlertBox");
 
+            // Displays success or error feedback in the user management alert area.
+            // Automatically dismisses the message when the shared alert utility is available.
             function showAlert(msg, isSuccess) {
                 if (!alertBox) return;
                 alertBox.className = `alert rounded-0 border-2 border-dark mb-4 fw-bold ${isSuccess ? "alert-success" : "alert-danger"}`;
@@ -204,7 +221,8 @@
                     window.autoDismissBannerAlert(alertBox, 2200);
                 }
             }
-
+            // Handles enable and disable button clicks using event delegation.
+            // Ignores unrelated clicks and buttons that are already disabled.
             document.addEventListener("click", function (e) {
                 const targetBtn = e.target.closest(".toggle-status-btn");
                 if (!targetBtn) return;
@@ -220,7 +238,7 @@
 
                 const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
                 const token = tokenInput ? tokenInput.value : "";
-
+                // Requests administrator confirmation before changing the selected user's account status.
                 window.showConfirmDialog({
                     title: isDisable ? "Disable User Account" : "Enable User Account",
                     message: isDisable
@@ -244,7 +262,9 @@
 
                     const controller = new AbortController();
                     const timeoutId = setTimeout(() => controller.abort(), 6000);
-
+                    // ★ Jin Jiayi Core Contribution:
+                    // Sends the selected user ID and target account status to the admin controller.
+                    // Includes the anti-forgery token and uses a timeout to prevent the request from waiting indefinitely.
                     fetch("/Admin/ToggleUserStatus", {
                         method: "POST",
                         headers: {
@@ -261,6 +281,8 @@
                             throw new Error("Invalid response received from server.");
                         });
                     })
+                    // Updates the account status badge and action button when the server confirms success.
+                    // Displays the server response message or an error message.
                     .then(data => {
                         clearTimeout(timeoutId);
                         if (data && data.success) {
@@ -290,6 +312,8 @@
                             showAlert((data && data.message) || "Failed to update user status.", false);
                         }
                     })
+                    // Handles network errors, invalid responses, and request timeouts.
+                    // Restores the button state and displays an appropriate error message.
                     .catch(err => {
                         clearTimeout(timeoutId);
                         console.error("Toggle user error:", err);
