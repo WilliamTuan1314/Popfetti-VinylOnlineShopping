@@ -1,3 +1,4 @@
+// Author: Jinhao Liu (Merchant Portal & Inventory Specialist
 using System.ComponentModel.DataAnnotations;
 
 namespace Popfetti.Models.ViewModels
