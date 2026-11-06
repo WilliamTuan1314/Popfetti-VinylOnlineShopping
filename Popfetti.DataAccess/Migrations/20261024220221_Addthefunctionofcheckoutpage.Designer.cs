@@ -12,8 +12,8 @@ using Popfetti.DataAccess.Data;
 namespace Popfetti.DataAccess.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261029153206_Newdata")]
-    partial class Newdata
+    [Migration("20261024220221_Addthefunctionofcheckoutpage")]
+    partial class Addthefunctionofcheckoutpage
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
