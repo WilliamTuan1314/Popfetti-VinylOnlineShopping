@@ -1,11 +1,6 @@
-﻿@* ★ Jin Jiayi Core Contribution:
-   Admin dashboard view.
-   Displays platform statistics, sales charts, pending product submissions, and recent orders. *@
-@model Popfetti.Models.ViewModels.AdminDashboardVM
+﻿@model Popfetti.Models.ViewModels.AdminDashboardVM
 @using Microsoft.AspNetCore.Identity
 @inject UserManager<ApplicationUser> UserManager
-@* Configures the admin dashboard layout and page title.
-   Retrieves the authenticated administrator's name and avatar for the welcome banner. *@
 @{
     Layout = "_WorkspaceLayout";
     ViewData["Title"] = "Admin Control Dashboard";
@@ -66,10 +61,6 @@
 <!-- =========================================================================
      TIER 2: CORE METRIC CARDS (4 Columns Grid: grid-cols-4)
      ========================================================================= -->
-<!-- ★ Jin Jiayi Core Contribution:
-Displays four key platform metrics: active vinyl records, total GMV,
-pending product approvals, and total system users.
-Each card links to its corresponding administration page. -->
 <div class="row g-4 mb-4">
     <!-- Metric 1: Active Vinyl Records -->
     <div class="col-12 col-sm-6 col-lg-3">
@@ -134,10 +125,6 @@ Each card links to its corresponding administration page. -->
 <!-- =========================================================================
      TIER 3: ECHARTS DATA VISUALIZATION (Left 65% Line/Area + Right 35% Donut)
      ========================================================================= -->
-<!-- ★ Jin Jiayi Core Contribution:
-Provides interactive ECharts visualizations for platform performance.
-The left chart displays daily GMV and order trends over 30 days.
-The right chart displays vinyl genre distribution by pressings or sales. -->
 <div class="row g-4 mb-4">
     <!-- Left 65%: Platform Sales & Order Trend (Dual-Axis Smooth Area Chart) -->
     <div class="col-12 col-lg-8">
@@ -178,8 +165,6 @@ The right chart displays vinyl genre distribution by pressings or sales. -->
      ========================================================================= -->
 <div class="row g-4">
     <!-- Pending Catalog Submissions -->
-    <!-- Displays recent pending vinyl submissions.
-     Provides product information and a link to inspect each submission. -->
     <div class="col-12 col-lg-6">
         <div class="card rounded-0 border-2 border-dark bg-white p-4 h-100" style="box-shadow:0 8px 24px rgba(0,0,0,0.04);">
             <div class="d-flex justify-content-between align-items-center mb-3">
@@ -233,8 +218,6 @@ The right chart displays vinyl genre distribution by pressings or sales. -->
     </div>
 
     <!-- Recent Global Orders -->
-    <!-- Displays recent platform-wide orders with buyer, total amount,
-     order status, and creation date. Provides a link to global order monitoring. -->
     <div class="col-12 col-lg-6">
         <div class="card rounded-0 border-2 border-dark bg-white p-4 h-100" style="box-shadow:0 8px 24px rgba(0,0,0,0.04);">
             <div class="d-flex justify-content-between align-items-center mb-3">
@@ -285,12 +268,8 @@ The right chart displays vinyl genre distribution by pressings or sales. -->
 
 @section Scripts {
     <script>
-        // ★ Jin Jiayi Core Contribution:
-        // Initializes the dashboard charts after the page has finished loading.
         document.addEventListener('DOMContentLoaded', function () {
             // 1. Dual-Axis GMV and Orders Trend Chart
-            // Initializes the dual-axis trend chart using GMV and order data
-            // serialized from the dashboard ViewModel.
             const trendDom = document.getElementById('adminGmvTrendChart');
             if (trendDom) {
                 const trendChart = echarts.init(trendDom);
@@ -369,7 +348,6 @@ The right chart displays vinyl genre distribution by pressings or sales. -->
             const pieDom = document.getElementById('adminGenrePieChart');
             if (pieDom) {
                 const pieChart = echarts.init(pieDom);
-                // Loads genre distribution data from the server for the donut chart.
                 const rawGenreData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GenreDistribution));
 
                 // Normalize data structure for ECharts (handles both uppercase/lowercase property names)
@@ -386,7 +364,7 @@ The right chart displays vinyl genre distribution by pressings or sales. -->
                     pressings: Number(item.value !== undefined ? item.value : item.Value),
                     unitsSold: Number(item.unitsSold !== undefined ? item.unitsSold : (item.UnitsSold || 0))
                 }));
-                // Renders the genre distribution chart in either pressings mode or sales mode.
+
                 function renderGenreChart(mode) {
                     const isPressings = mode === 'pressings';
                     const chartData = isPressings ? genrePressingsData : genreSalesData;
@@ -444,8 +422,7 @@ The right chart displays vinyl genre distribution by pressings or sales. -->
                 const btnPressings = document.getElementById('btnShowPressings');
                 const btnSales = document.getElementById('btnShowSales');
                 const subtitle = document.getElementById('genreChartSubtitle');
-                // Allows administrators to switch between the in-stock pressings
-                // breakdown and the sales revenue breakdown.
+
                 if (btnPressings && btnSales) {
                     btnPressings.addEventListener('click', function () {
                         btnPressings.classList.add('active');

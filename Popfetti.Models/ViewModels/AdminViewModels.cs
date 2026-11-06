@@ -2,9 +2,6 @@ using System.Text.Json.Serialization;
 
 namespace Popfetti.Models.ViewModels
 {
-    // бя Jin Jiayi Core Contribution:
-    // Defines the data model for the admin dashboard.
-    // Contains platform statistics, recent orders, pending vinyls, and chart data.
     public class AdminDashboardVM
     {
         public int ActiveVinylCount { get; set; }
@@ -17,15 +14,12 @@ namespace Popfetti.Models.ViewModels
         public List<MusicVinyl> RecentPendingVinyls { get; set; } = new();
 
         // ECharts Visualization Data
-        // Stores the date labels, daily GMV, daily order counts, and genre distribution
-        // used by ECharts to render dashboard visualizations.
         public List<string> TrendDates { get; set; } = new();
         public List<decimal> DailyGmv { get; set; } = new();
         public List<int> DailyOrders { get; set; } = new();
         public List<ChartItemVM> GenreDistribution { get; set; } = new();
     }
-    // Represents one item in the dashboard chart data.
-    // JSON property names are explicitly defined for front-end chart integration.
+
     public class ChartItemVM
     {
         [JsonPropertyName("name")]
@@ -40,9 +34,7 @@ namespace Popfetti.Models.ViewModels
         [JsonPropertyName("unitsSold")]
         public int UnitsSold { get; set; }
     }
-    // бя Jin Jiayi Core Contribution:
-    // Holds the product audit list, pagination details, search criteria,
-    // audit status, genre filter, and vinyl type filter.
+
     public class ProductAuditVM
     {
         public List<MusicVinyl> Items { get; set; } = new();
@@ -59,8 +51,7 @@ namespace Popfetti.Models.ViewModels
         public List<MusicGenre> Genres { get; set; } = new();
         public List<MusicVinylType> VinylTypes { get; set; } = new();
     }
-    // Represents an individual user record displayed in the admin user management page.
-    // Includes account details, role, status, and registration date.
+
     public class UserItemVM
     {
         public string Id { get; set; } = string.Empty;
@@ -73,9 +64,7 @@ namespace Popfetti.Models.ViewModels
         public string Status { get; set; } = "Active"; // Active, Suspended, Inactive
         public DateTime CreatedAt { get; set; }
     }
-    // бя Jin Jiayi Core Contribution:
-    // Holds the user list, total user count, pagination information,
-    // keyword search, role filter, and account status filter.
+
     public class UserManagementVM
     {
         public List<UserItemVM> Users { get; set; } = new();
@@ -88,9 +77,7 @@ namespace Popfetti.Models.ViewModels
         public string RoleFilter { get; set; } = "All"; // All, Buyer, Seller, Admin
         public string StatusFilter { get; set; } = "All"; // All, Active, Suspended
     }
-    // бя Jin Jiayi Core Contribution:
-    // Holds the global order list, total order count, pagination information,
-    // keyword search, and order status filter.
+
     public class GlobalOrdersVM
     {
         public List<Orders> Orders { get; set; } = new();
@@ -102,8 +89,7 @@ namespace Popfetti.Models.ViewModels
         public string? SearchTerm { get; set; }
         public string StatusFilter { get; set; } = "All"; // All, PendingPayment, PendingShipment, Shipped, Completed, Closed, Cancelled
     }
-    // Defines the request data required for batch product rejection.
-    // Contains the selected product IDs and the rejection reason.
+
     public class BatchRejectRequest
     {
         public List<long> Ids { get; set; } = new();
