@@ -1,3 +1,4 @@
+// Author: Jinhao Liu (Merchant Portal & Inventory Specialist
 #nullable enable
 using System.Net;
 using System.Text.Json;
