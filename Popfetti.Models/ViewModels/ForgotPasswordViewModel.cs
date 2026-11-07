@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿// Author: Leyang Sun (Identity & Security Specialist) | Password Update & Re-authentication ViewModel` |
+using System.ComponentModel.DataAnnotations;
 
 namespace Popfetti.Models.ViewModels
 {

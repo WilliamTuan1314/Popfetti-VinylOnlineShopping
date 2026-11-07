@@ -1,3 +1,4 @@
+// Author: Jinhao Liu (Merchant Portal & Inventory Specialist
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;

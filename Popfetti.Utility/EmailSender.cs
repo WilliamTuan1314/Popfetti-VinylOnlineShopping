@@ -1,4 +1,5 @@
-﻿using System.Net;
+﻿// Author: Leyang Sun (Identity & Security Specialist) | SMTP Email Notification Service` |
+using System.Net;
 using System.Net.Mail;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;

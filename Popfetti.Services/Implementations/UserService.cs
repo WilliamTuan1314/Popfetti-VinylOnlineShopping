@@ -1,3 +1,4 @@
+// Author: Leyang Sun (Identity & Security Specialist) | User Profile, Avatar Upload, and Address Book Management Service` |
 using System.Security.Claims;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Identity;
