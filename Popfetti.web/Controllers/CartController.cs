@@ -1,3 +1,4 @@
+// Author: Lihuan Teng (Checkout & Fulfillment Specialist) | Thin Controller for Cart Operations, Zero-Trust Checkout & Payment Lifecycle
 using Microsoft.AspNetCore.Mvc;
 using Popfetti.Models.ViewModels;
 using Popfetti.Services.Interfaces;
@@ -17,6 +18,7 @@ namespace Popfetti.web.Controllers
         {
             _cartService = cartService;
         }
+
 
         // 1. Get current user's crate
         [HttpGet]

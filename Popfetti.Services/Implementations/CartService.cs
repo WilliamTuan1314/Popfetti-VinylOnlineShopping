@@ -1,3 +1,4 @@
+// Author: Lihuan Teng (Checkout & Fulfillment Specialist) | Cart Business Service (Server-Side Price Validation, Inventory Lock, Checkout Preview)` |
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;

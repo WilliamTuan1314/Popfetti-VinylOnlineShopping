@@ -1,4 +1,5 @@
-﻿using Popfetti.DataAccess.Data;
+﻿// Author: Lihuan Teng (Checkout & Fulfillment Specialist) | OrderItem Detail Entity Database Repository` |
+using Popfetti.DataAccess.Data;
 using Popfetti.DataAccess.Repository.IRepository;
 using Popfetti.Models;
 

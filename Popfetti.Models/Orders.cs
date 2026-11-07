@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿// Author: lihuan Teng (Checkout & Fulfillment Specialist) | Orders Master Entity (BuyerId, Payment Status, Royal Mail Tracking Number)` |
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Popfetti.Models
